@@ -17,7 +17,7 @@ export const POST = handle(async (req) => {
   if (!token) throw fail(400, "Verification token is required");
 
   const user = await userByToken("verify", token);
-  if (!user) throw fail(400, "Invalid or expired verification token");
+  if (!user) throw fail(400, "This link is invalid or has already been used. If your email isn't verified yet, log in to get a new link.");
 
   let message = "Email already verified";
   let verified = user;

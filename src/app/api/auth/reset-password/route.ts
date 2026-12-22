@@ -35,7 +35,16 @@ export const POST = handle(async (req) => {
   const now = new Date();
   await db
     .update(users)
-    .set({ passwordHash: await hashPassword(password), passwordResetTokenHash: null, passwordChangedAt: now, updatedAt: now })
+    .set({
+      passwordHash: await hashPassword(password),
+      passwordResetTokenHash: null,
+      passwordChangedAt: now,
+      updatedAt: now,
+      // The link reached this inbox, which is what verifying the address proves. Without
+      // this, someone who never verified would reset their password and still be refused.
+      isEmailVerified: true,
+      emailVerificationTokenHash: null,
+    })
     .where(eq(users.id, user.id));
   // Whoever had the old password is signed out everywhere.
   await endOtherSessions(user.id);

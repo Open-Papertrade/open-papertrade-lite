@@ -5,7 +5,7 @@ import { sessions, userSettings, users } from "../db/schema";
 import { hashToken } from "../auth/session";
 import { generateUsername } from "../auth/signup";
 import { passwordProblem } from "../auth/validation";
-import { sendPriceAlertEmail } from "../email";
+import { appUrl, sendPriceAlertEmail } from "../email";
 import { makeUser, request, resetDb, signIn } from "./helpers";
 import * as signupRoute from "@/app/api/auth/signup/route";
 import * as loginRoute from "@/app/api/auth/login/route";
@@ -185,7 +185,7 @@ describe("verify-email", () => {
     const missing = await verifyRoute.POST(post("/api/auth/verify-email", {}), ctx);
     expect((await body(missing)).error).toBe("Verification token is required");
     const unknown = await verifyRoute.POST(post("/api/auth/verify-email", { token: "nope" }), ctx);
-    expect((await body(unknown)).error).toBe("Invalid or expired verification token");
+    expect((await body(unknown)).error).toBe("This link is invalid or has already been used. If your email isn't verified yet, log in to get a new link.");
     await makeUser({
       email: "old@example.com",
       isEmailVerified: false,
@@ -390,6 +390,18 @@ describe("password reset", () => {
     expect((await body(res)).error).toBe("Reset token has expired. Please request a new one.");
     expect((await userByEmail("sam@example.com")).passwordResetTokenHash).toBeNull();
   });
+
+  it("counts a reset by email as verifying the address", async () => {
+    withSmtp();
+    await makeUser({ email: "new@example.com", isEmailVerified: false, emailVerificationTokenHash: hashToken("v") });
+    expect((await forgot("new@example.com")).status).toBe(200);
+    expect((await reset(lastToken(), "An0ther-pass!")).status).toBe(200);
+    const after = await userByEmail("new@example.com");
+    expect(after.isEmailVerified).toBe(true);
+    expect(after.emailVerificationTokenHash).toBeNull();
+    const login = await loginRoute.POST(post("/api/auth/login", { email: "new@example.com", password: "An0ther-pass!" }), ctx);
+    expect(login.status).toBe(200);
+  });
 });
 
 describe("password change", () => {
@@ -454,6 +466,18 @@ describe("maintenance status", () => {
 });
 
 describe("email", () => {
+  it("links to the production address on Vercel, whatever host the request names", () => {
+    vi.stubEnv("APP_URL", "");
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "paper.vercel.app");
+    expect(appUrl(new Request("https://attacker.example/api/auth/forgot-password"))).toBe("https://paper.vercel.app");
+    // A preview deployment links to itself.
+    vi.stubEnv("VERCEL_ENV", "preview");
+    expect(appUrl(new Request("https://paper-git-x.vercel.app/api/auth/forgot-password"))).toBe("https://paper-git-x.vercel.app");
+    vi.stubEnv("APP_URL", "https://paper.example.com/");
+    expect(appUrl(new Request("https://attacker.example/x"))).toBe("https://paper.example.com");
+  });
+
   it("sends price alert emails with plain numbers and the watchlist link", async () => {
     withSmtp();
     const sent = await sendPriceAlertEmail({

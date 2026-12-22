@@ -59,12 +59,18 @@ export function emailConfigured(): boolean {
 }
 
 /**
- * The app's address for links in emails: APP_URL, else the request's origin,
- * else the Vercel deployment's address.
+ * The app's address for links in emails: APP_URL; else, on Vercel's production
+ * deployment, its production address; else the request's origin; else the
+ * deployment's own address.
+ *
+ * The production address comes before the request because a request's Host can
+ * be set by whoever sends it, and a reset link must never point anywhere else.
  */
 export function appUrl(req?: Request): string {
   const configured = env("APP_URL");
   if (configured) return configured.replace(/\/+$/, "");
+  const production = env("VERCEL_PROJECT_PRODUCTION_URL");
+  if (env("VERCEL_ENV") === "production" && production) return `https://${production}`;
   if (req) {
     try {
       return new URL(req.url).origin;
@@ -72,7 +78,7 @@ export function appUrl(req?: Request): string {
       // fall through
     }
   }
-  const vercel = env("VERCEL_PROJECT_PRODUCTION_URL") || env("VERCEL_URL");
+  const vercel = production || env("VERCEL_URL");
   if (vercel) return `https://${vercel}`;
   return "http://localhost:3000";
 }

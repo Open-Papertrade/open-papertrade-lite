@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useRef, useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { CircleCheck, CircleX, Loader2 } from "lucide-react";
@@ -18,10 +18,16 @@ function VerifyEmailContent() {
   const status = hasToken ? verifyStatus : "error";
   const errorMessage = hasToken ? verifyError : "No verification token found. Please check your email link.";
 
+  // A link works once: the server forgets the token when it verifies. React may run this
+  // effect twice (development does on purpose), and a second request would turn the
+  // success into "invalid token", so each token is sent once.
+  const sentToken = useRef<string | null>(null);
+
   useEffect(() => {
     const token = searchParams.get("token");
 
-    if (!token) return;
+    if (!token || sentToken.current === token) return;
+    sentToken.current = token;
 
     verifyEmail(token)
       .then(() => {
@@ -80,12 +86,6 @@ function VerifyEmailContent() {
               {errorMessage}
             </div>
             <div className="flex flex-wrap justify-center gap-3 mt-4">
-              <Link
-                href="/signup"
-                className="btn btn-secondary"
-              >
-                Sign up again
-              </Link>
               <Link
                 href="/login"
                 className="btn btn-primary"

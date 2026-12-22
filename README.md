@@ -40,7 +40,12 @@ You need three free accounts: Neon (the database), Vercel (the app) and cron-job
    - clears expired cache rows.
 
    `vercel.json` also runs the tick once a day on Vercel's own cron, so the daily values are saved even without cron-job.org.
-4. **Email (optional).** For verification, password reset and alert emails, add the `SMTP_*` and `EMAIL_FROM` variables from `.env.example`. Brevo's free plan works. Without them, accounts are verified at sign-up and "Forgot password" says email isn't set up.
+4. **Email (optional).** For email verification, password reset and price alert emails, add these in Vercel (Settings, Environment Variables), then redeploy:
+   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`: your mail provider's SMTP login. Brevo's free plan works (`smtp-relay.brevo.com`, port 587, its SMTP login and an SMTP key), as does a Gmail address with an app password (`smtp.gmail.com`, port 587).
+   - `EMAIL_FROM`: the sender address. It must be one your provider lets you send from (a verified sender in Brevo).
+   - `APP_URL`: the app's public address, such as `https://your-app.vercel.app`, so the links in emails point there.
+
+   With email set up, new accounts must open the link in their verification email before they can sign in (set `EMAIL_VERIFICATION=off` to skip that), and "Forgot password" emails a reset link that works once, for an hour. Accounts made before email was set up stay verified. Without these settings, accounts are verified at sign-up and "Forgot password" says email isn't set up.
 
 All settings are listed in `.env.example`.
 
