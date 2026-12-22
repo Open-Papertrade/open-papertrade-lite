@@ -752,10 +752,15 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       setCurrencySymbol(symbol);
       setExchangeRate(rate);
       setCurrentCurrency({ code: result.currency, symbol, rate });
-      // The server converted the account's cash to the new currency.
-      const convertedBuyingPower = result.buyingPower;
-      if (typeof convertedBuyingPower === "number") {
-        setUser(prev => ({ ...prev, buyingPower: convertedBuyingPower }));
+      // The server converted the account's cash and the money put in to the new currency.
+      // Both must change together: the all-time return is the account's value minus the
+      // money put in, so a stale dollar amount here shows a rupee account as a huge gain.
+      const { buyingPower: convertedCash, initialBalance: convertedContributed } = result;
+      if (typeof convertedCash === "number") {
+        setUser(prev => ({ ...prev, buyingPower: convertedCash }));
+      }
+      if (typeof convertedContributed === "number") {
+        setAccountParts(prev => (prev ? { ...prev, contributed: convertedContributed } : prev));
       }
       toast.success(
         "Currency updated",
