@@ -1,65 +1,114 @@
+<div align="center">
+
+<img src="public/icons/icon-192.png" width="76" alt="">
+
 # Open Papertrade Lite
 
-The core of Open Papertrade as one serverless Next.js app: sign-in, market and limit orders, the portfolio, history, the watchlist, price alerts, charts and account settings. There is no Python backend and no worker. The API lives in `src/app/api`, the data in Postgres (Neon in production), and prices come from Yahoo Finance.
+Practise trading Indian and US stocks and crypto with virtual money.<br>
+One serverless Next.js app: no backend to run, free to host.
 
-The full app's AI coach, Model Signals, filings research, backtesting, leaderboard, friends, copy trading, reports, two-factor sign-in, API keys and profile photos are left out. Their pages and API calls are removed.
+**[Open the app](https://open-papertrade-lite.vercel.app)**&emsp;**[Deploy your own](#deploy-it-for-free)**&emsp;**[See the full app](https://open-papertrade.vercel.app)**
 
-## Running it locally
+![Next.js 16](https://img.shields.io/badge/Next.js-16-100e0c?style=flat-square&logo=nextdotjs&logoColor=white)
+![Postgres on Neon](https://img.shields.io/badge/Postgres-Neon-100e0c?style=flat-square&logo=postgresql&logoColor=white)
+![Deploys on Vercel](https://img.shields.io/badge/deploys%20on-Vercel-100e0c?style=flat-square&logo=vercel&logoColor=white)
+![Android app](https://img.shields.io/badge/Android-app-ff5c00?style=flat-square&logo=android&logoColor=white)
+
+<br>
+
+<img src="docs/screenshots/desktop-dashboard.png" alt="The dashboard on a desktop: account value, holdings, allocation, watchlist and recent activity">
+
+<br><br>
+
+<img src="docs/screenshots/phone-home.png" width="28%" alt="Home on a phone">&nbsp;
+<img src="docs/screenshots/phone-trade.png" width="28%" alt="The order ticket on a phone">&nbsp;
+<img src="docs/screenshots/phone-portfolio.png" width="28%" alt="The portfolio on a phone">
+
+</div>
+
+## What you can do
+
+- **Trade** Indian and US stocks and crypto with market and limit orders, at live prices from Yahoo Finance.
+- **Follow your portfolio:** its value, profit and loss, today's change and where your money sits.
+- **Look back** over every trade, and export your history as a CSV file.
+- **Watch** the stocks you care about, and get an email when a price alert goes off.
+- **Read the charts:** candlesticks, indicators and drawing tools, with a saved layout for each symbol.
+- **Make it yours:** 10 display currencies, and dark, light or automatic themes.
+
+It's laid out for phones too, and installs on Android as an app. Reports, backtesting, the AI coach, filings research, copy trading, the leaderboard and friends are in the [full app](https://open-papertrade.vercel.app).
+
+## Run it on your machine
 
 ```bash
 npm install
 npm run dev
 ```
 
-The app runs on http://localhost:3000. Without `DATABASE_URL`, it runs Postgres inside the app (PGlite) and keeps the data in `.data/pglite`, so there is nothing else to install. Without SMTP settings, new accounts are verified at sign-up.
+Open http://localhost:3000 and sign up. There's no database to install: without `DATABASE_URL` the app runs Postgres inside itself (PGlite) and keeps its data in `.data/pglite`.
+
+<details>
+<summary>Other scripts</summary>
 
 | Script | What it does |
 |---|---|
-| `npm run dev` | Development server |
-| `npm run build` / `npm run start` | Production build, and serving it |
-| `npm test` | All tests (an in-memory database; Yahoo and email are faked) |
-| `LIVE_YAHOO=1 npx vitest run src/server/market/live.test.ts` | Checks the market code against real Yahoo |
+| `npm run build`, `npm run start` | Builds for production, and serves the build |
+| `npm test` | Runs every test, on an in-memory database with Yahoo and email faked |
 | `npm run typecheck`, `npm run lint` | TypeScript and ESLint |
 | `npm run db:generate` | Writes a migration after a change to `src/server/db/schema.ts` |
-| `npm run db:migrate` | Applies migrations to `DATABASE_URL` |
+| `npm run db:migrate` | Applies the migrations to `DATABASE_URL` |
+| `LIVE_YAHOO=1 npx vitest run src/server/market/live.test.ts` | Checks the market code against the real Yahoo |
 
-## Deploying for free
+</details>
 
-You need three free accounts: Neon (the database), Vercel (the app) and cron-job.org (the timer that checks alerts and orders during the day).
+## Deploy it for free
 
-1. **Neon.** Create a project. On its dashboard, open **Connect**, turn on **Connection pooling**, and copy the connection string. Its host contains `-pooler`.
-2. **Vercel.** Import this GitHub repository; Vercel detects Next.js and needs no build settings. Under **Environment Variables**, add:
-   - `DATABASE_URL`: the Neon string from step 1.
-   - `CRON_SECRET`: a long random string, for example from `openssl rand -hex 32`.
+You need three free accounts: **Neon** for the database, **Vercel** for the app and **cron-job.org** for the timer.
 
-   Then deploy. The build runs `npm run vercel-build`, which brings the database's tables up to date before building, so every deploy migrates on its own.
-3. **cron-job.org.** Create a job that calls `https://<your-app>.vercel.app/api/cron/tick` every 5 minutes, with the header `Authorization: Bearer <CRON_SECRET>`. Each call:
-   - fills limit orders the price reached;
-   - checks price alerts and emails the people whose alerts went off;
-   - saves each account's daily value after the US close;
-   - clears expired cache rows.
+1. **Neon:** create a project, open **Connect**, turn on **Connection pooling** and copy the connection string (its host contains `-pooler`).
+2. **Vercel:** import this repository and add two environment variables:
+   - `DATABASE_URL`: the string from Neon.
+   - `CRON_SECRET`: any long random string, such as the output of `openssl rand -hex 32`.
 
-   `vercel.json` also runs the tick once a day on Vercel's own cron, so the daily values are saved even without cron-job.org.
-4. **Email (optional).** For email verification, password reset and price alert emails, add these in Vercel (Settings, Environment Variables), then redeploy:
-   - `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`: your mail provider's SMTP login. Brevo's free plan works (`smtp-relay.brevo.com`, port 587, its SMTP login and an SMTP key), as does a Gmail address with an app password (`smtp.gmail.com`, port 587).
-   - `EMAIL_FROM`: the sender address. It must be one your provider lets you send from (a verified sender in Brevo).
-   - `APP_URL`: the app's public address, such as `https://your-app.vercel.app`, so the links in emails point there.
+   Then deploy. Each deploy brings the database's tables up to date before it builds.
+3. **cron-job.org:** call `https://<your-app>.vercel.app/api/cron/tick` every 5 minutes, with the header `Authorization: Bearer <CRON_SECRET>`. Each call fills limit orders, checks price alerts, saves each account's daily value and clears old cache. Vercel also runs it once a day on its own (`vercel.json`).
+4. **Email** is optional. Set it up to send verification, password reset and price alert emails.
 
-   With email set up, new accounts must open the link in their verification email before they can sign in (set `EMAIL_VERIFICATION=off` to skip that), and "Forgot password" emails a reset link that works once, for an hour. Accounts made before email was set up stay verified. Without these settings, accounts are verified at sign-up and "Forgot password" says email isn't set up.
+<details>
+<summary>Setting up email</summary>
 
-All settings are listed in `.env.example`.
+Add these in Vercel under Settings, Environment Variables, then redeploy:
 
-## How it works without a worker
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`: your mail provider's SMTP login. Brevo's free plan works (`smtp-relay.brevo.com`, port 587, with its SMTP login and an SMTP key), and so does Gmail with an app password (`smtp.gmail.com`, port 587).
+- `EMAIL_FROM`: the sender address. It must be one your provider lets you send from.
+- `APP_URL`: the app's public address, such as `https://your-app.vercel.app`, so links in emails point there.
 
-- **Limit orders** are checked against Yahoo's minute bars from when the order was placed. When a bar reached the limit, the order fills at the limit price, or at the bar's opening price if it opened past the limit. The check runs whenever an account loads its holdings, orders or profile, or places a trade (at most every 30 seconds per account), and on every scheduled tick. An order placed while nobody is watching still fills at the right minute later on.
-- **Price alerts** compare the current price on each tick, so they are only as quick as the cron-job.org schedule.
-- **Market hours** come from each exchange's session times. Holidays and early closes come from Yahoo's market state for the S&P 500 and the Nifty 50.
-- **Caching:** serverless instances share no memory, so quotes, exchange rates and company profiles are cached in the database (`cache_entries`).
-- **Sign-in** uses a random token in an httpOnly cookie. The database stores only the token's SHA-256, and sessions last 30 days from the last visit.
+Once email is set up, new accounts confirm their address before signing in (set `EMAIL_VERIFICATION=off` to skip this), and "Forgot password" sends a link that works once, for an hour. Accounts made earlier stay verified. Without email, accounts are verified at sign-up.
 
-## Limits of the free setup
+Every other setting is listed in `.env.example`.
 
-- Vercel's free (Hobby) plan is for non-commercial use, and each request has a time limit. The tick stops early and reports what it skipped when it runs short.
-- Yahoo Finance is unofficial and can throttle requests from cloud servers. If quotes stop loading, that is the usual cause.
-- Neon's free plan pauses the database when nobody uses it. The first request after a pause takes a moment longer.
-- This app has its own database. Accounts and trades from the full Django app don't carry over.
+</details>
+
+## The Android app
+
+The Android app opens the live site full-screen, so every deploy reaches it with no new release. Its project lives outside this repository. `public/.well-known/assetlinks.json` lists the app's signing key, which is what lets it hide the browser bar. If the signing key changes, update the fingerprint there.
+
+<details>
+<summary>How it works without a server or worker</summary>
+
+- **Limit orders** are checked against Yahoo's minute bars from when the order was placed. When a bar reached the limit, the order fills at the limit price, or at the bar's open if it opened past the limit. The check runs when an account loads its holdings, orders or profile, or places a trade (at most every 30 seconds), and on every tick. An order placed while nobody is watching still fills at the right minute.
+- **Price alerts** are checked on each tick, so they're as quick as the cron-job.org schedule.
+- **Market hours** come from each exchange's session times; holidays and early closes from Yahoo's market state for the S&P 500 and the Nifty 50.
+- **Caching:** serverless instances share no memory, so quotes, exchange rates and company profiles are cached in the database.
+- **Sign-in** uses a random token in an httpOnly cookie. The database keeps only its SHA-256, and a session lasts 30 days from the last visit.
+
+</details>
+
+<details>
+<summary>Limits of the free setup</summary>
+
+- Vercel's free plan is for non-commercial use, and each request has a time limit. A tick that runs short stops early and reports what it skipped.
+- Yahoo Finance is unofficial and can throttle requests from cloud servers. If quotes stop loading, that's the usual cause.
+- Neon's free plan pauses the database when nobody uses it, so the first request after a pause is slower.
+- This app has its own database: accounts and trades from the full app don't carry over.
+
+</details>
