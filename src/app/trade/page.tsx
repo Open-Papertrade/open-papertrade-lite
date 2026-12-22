@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import Sidebar from "@/components/Sidebar";
 import PageHeader from "@/components/PageHeader";
+import InfiniteFundsLink from "@/components/InfiniteFundsLink";
 import MetricCard from "@/components/MetricCard";
 import StockChart from "@/components/StockChart";
 import StockNews from "@/components/StockNews";
@@ -756,17 +757,20 @@ function TradePageContent() {
               </div>
 
               {/* Available Balance */}
-              <div className="flex items-center justify-between gap-3 text-sm">
-                <span className="text-muted">
-                  {orderType === "BUY" ? "Buying Power" : "Available Shares"}
-                </span>
-                <span className="tabular-nums text-ink">
-                  {orderType === "BUY"
-                    ? formatCurrency(buyingPower, false, { convertFromUSD: false })
-                    : selectedHolding
-                    ? selectedHolding.shares
-                    : 0}
-                </span>
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-muted">
+                    {orderType === "BUY" ? "Buying Power" : "Available Shares"}
+                  </span>
+                  <span className="tabular-nums text-ink">
+                    {orderType === "BUY"
+                      ? formatCurrency(buyingPower, false, { convertFromUSD: false })
+                      : selectedHolding
+                      ? selectedHolding.shares
+                      : 0}
+                  </span>
+                </div>
+                {orderType === "BUY" && <InfiniteFundsLink className="self-end" />}
               </div>
 
               {/* Place Order Button: the screen's one primary action. Disabled, it drops the

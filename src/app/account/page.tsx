@@ -18,6 +18,7 @@ import {
 import { useRouter } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import PageHeader from "@/components/PageHeader";
+import InfiniteFundsLink from "@/components/InfiniteFundsLink";
 import AccountModal from "@/components/account/AccountModal";
 import SecuritySettingsModal from "@/components/account/SecuritySettingsModal";
 import { usePortfolio } from "@/context/PortfolioContext";
@@ -548,6 +549,7 @@ export default function AccountPage() {
                     <span className="figure-lg">
                       {formatCurrency(buyingPower, false, { convertFromUSD: false })}
                     </span>
+                    <InfiniteFundsLink className="self-start" />
                   </div>
 
                   <div className="p-5 flex flex-col gap-2">

@@ -17,6 +17,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
+import InfiniteFundsLink from "@/components/InfiniteFundsLink";
 import QuickSettings from "@/components/QuickSettings";
 import { usePortfolio } from "@/context/PortfolioContext";
 import { stockAPI, StockQuote } from "@/lib/api";
@@ -231,7 +232,7 @@ export default function Dashboard() {
           <div className="stat">
             <span className="label">Buying Power</span>
             <span className="figure-lg">{formatCurrency(buyingPower, false, { convertFromUSD: false })}</span>
-            <span className="text-xs text-muted">Available to trade</span>
+            <InfiniteFundsLink className="self-start" />
           </div>
 
           {/* Active Positions */}
