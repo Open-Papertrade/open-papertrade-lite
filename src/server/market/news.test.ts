@@ -7,7 +7,7 @@ import { GET as newsGET } from "@/app/api/stocks/news/[symbol]/route";
 import { clearMemoryCache } from "../cache";
 import { params, request, resetDb } from "../test/helpers";
 import { answerSearch, listQuotes, resetYahoo } from "./fake-yahoo";
-import { getNews } from "./news";
+import { getNews, isAbout } from "./news";
 import type { YahooNewsItem } from "./yahoo";
 
 const ARTICLE: YahooNewsItem = {
@@ -46,10 +46,24 @@ describe("news", () => {
 
   it("searches the company's name when the ticker finds nothing", async () => {
     listQuotes({ "INFY.NS": { longName: "Infosys Limited" } });
-    const asked = answerSearch({ Infosys: { news: [{ ...ARTICLE, relatedTickers: ["INFY"] }] } });
+    const asked = answerSearch({ Infosys: { news: [{ ...ARTICLE, relatedTickers: ["INFY.NS"] }] } });
     const articles = await getNews("INFY.NS");
     expect(asked).toEqual(["INFY.NS", "INFY", "Infosys"]);
     expect(articles?.length).toBe(1);
+  });
+
+  it("never takes a US company's news for an Indian one with the same ticker", async () => {
+    listQuotes({ "TCS.NS": { longName: "Tata Consultancy Services Limited" } });
+    const tecsys = { ...ARTICLE, title: "What Tecsys (TCS) said on its earnings call", relatedTickers: ["TCS"] };
+    const tata = { ...ARTICLE, title: "Indian IT stocks gain", relatedTickers: ["INFY", "TCS.BO"] };
+    const transConnect = { ...ARTICLE, title: "TransConnect Services (TCS) wins an award" }; // matched on text, untagged
+    answerSearch({ "TCS.NS": { news: [transConnect, tecsys] }, TCS: { news: [tecsys, tata] } });
+    expect((await getNews("TCS.NS"))?.map((a) => a.title)).toEqual(["Indian IT stocks gain"]);
+
+    expect(isAbout("TCS", "TCS.NS")).toBe(false);
+    expect(isAbout("TCS.BO", "TCS.NS")).toBe(true);
+    expect(isAbout("TCS.L", "TCS.NS")).toBe(false);
+    expect(isAbout("AAPL.MX", "AAPL")).toBe(true); // a US ticker takes any listing of itself
   });
 
   it("asks for an index by its Yahoo ticker", async () => {

@@ -1,16 +1,21 @@
 /**
- * Recent news for a symbol, from Yahoo's search endpoint, cached for 30 minutes.
+ * Recent news for a symbol, cached for 30 minutes.
  *
- * Yahoo is asked by ticker first. It has little under tickers outside the US
- * ("INFY.NS"), so it's then asked by the ticker without its exchange suffix
- * and by the company's name, keeping only the articles tagged with this
- * ticker: a search for "RELIANCE" also finds Reliance Steel.
+ * Yahoo's search endpoint is asked by ticker first. It has little under
+ * tickers outside the US ("INFY.NS"), so it's then asked by the ticker without
+ * its exchange suffix and by the company's name. For a stock listed outside the
+ * US, every search keeps only the articles tagged with this listing: Yahoo's
+ * search matches text, so "TCS.NS" finds TransConnect Services (TCS), "TCS"
+ * finds Tecsys, whose US ticker is TCS, and "RELIANCE" finds Reliance Steel.
  */
 import { cacheGet, cacheSet } from "../cache";
 import { normalizeSymbol, quoteEntry } from "./quotes";
 import { INDEX_SYMBOLS, searchYahoo, toDate } from "./yahoo";
 
 const NEWS_TTL = 1800;
+const MAX_ARTICLES = 10;
+/** Exchanges that list the same companies: an article tagged with either listing is about this one. */
+const SISTER_EXCHANGES: Record<string, string[]> = { NS: ["NS", "BO"], BO: ["NS", "BO"] };
 
 export interface NewsArticle {
   title: string;
@@ -30,6 +35,24 @@ export function tickerBase(ticker: string): string {
   return String(ticker ?? "").toUpperCase().replace(/^\^+/, "").split(".")[0];
 }
 
+/** The exchange suffix of a ticker, without its dot: "NS" for "TCS.NS", "" for a US ticker. */
+export function exchangeOf(ticker: string): string {
+  const parts = String(ticker ?? "").toUpperCase().split(".");
+  return parts.length > 1 ? parts[parts.length - 1] : "";
+}
+
+/**
+ * Whether an article tagged `related` is about `listing`. A US ticker takes any listing of the same
+ * ticker. A ticker listed elsewhere takes only its own exchange (or its sister, NSE for BSE): the bare
+ * "TCS" is Tecsys in the US, not Tata Consultancy Services ("TCS.NS").
+ */
+export function isAbout(related: string, listing: string): boolean {
+  if (tickerBase(related) !== tickerBase(listing)) return false;
+  const exchange = exchangeOf(listing);
+  if (!exchange) return true;
+  return (SISTER_EXCHANGES[exchange] ?? [exchange]).includes(exchangeOf(related));
+}
+
 /** The company's name as a search query ("Infosys Limited" -> "Infosys"); "" when it isn't known. */
 export function companyQuery(name: string | null | undefined): string {
   const words = (name ?? "").replace(/,/g, " ").split(/\s+/).filter(Boolean);
@@ -42,12 +65,12 @@ function isoUtc(d: Date): string {
   return d.toISOString().replace(/\.\d{3}Z$/, "+00:00");
 }
 
-/** News from Yahoo's search endpoint. Throws when the request fails. With `about`, only articles tagged with that ticker base. */
+/** News from Yahoo's search endpoint. Throws when the request fails. With `about`, only articles tagged with that listing. */
 async function searchNews(query: string, about = ""): Promise<NewsArticle[]> {
-  const { news } = await searchYahoo(query, { quotesCount: 0, newsCount: 10 });
+  const { news } = await searchYahoo(query, { quotesCount: 0, newsCount: MAX_ARTICLES });
   const articles: NewsArticle[] = [];
-  for (const item of news.slice(0, 10)) {
-    if (about && !(item.relatedTickers ?? []).some((t) => tickerBase(t) === about)) continue;
+  for (const item of news.slice(0, MAX_ARTICLES)) {
+    if (about && !(item.relatedTickers ?? []).some((t) => isAbout(t, about))) continue;
     if (!item.title || !item.link) continue;
     const published = toDate(item.providerPublishTime);
     articles.push({
@@ -64,16 +87,19 @@ async function searchNews(query: string, about = ""): Promise<NewsArticle[]> {
 /** Articles for `symbol`: an empty list when there are none; null when every request failed. */
 export async function getNews(symbol: string): Promise<NewsArticle[] | null> {
   const s = normalizeSymbol(symbol);
-  const key = `stocks:news:${s}`;
+  // v2: entries cached before the listing check could hold another company's news (Tecsys for TCS.NS).
+  const key = `stocks:news:v2:${s}`;
   const hit = await cacheGet<NewsArticle[]>(key);
   if (hit !== null) return hit;
 
   const entry = INDEX_SYMBOLS[s] ? null : await quoteEntry(s);
   const yahooSymbol = INDEX_SYMBOLS[s] ?? entry?.yahoo ?? s;
   const base = tickerBase(yahooSymbol);
-  const sources: Array<() => Promise<NewsArticle[]>> = [() => searchNews(yahooSymbol)];
-  for (const query of new Set([base, companyQuery(entry?.company)])) {
-    if (query && query !== yahooSymbol) sources.push(() => searchNews(query, base));
+  // A US ticker's own search is about it; anywhere else, only tagged articles are.
+  const sources: Array<() => Promise<NewsArticle[]>> = [() => searchNews(yahooSymbol, exchangeOf(yahooSymbol) ? yahooSymbol : "")];
+  const company = companyQuery(entry?.company);
+  for (const query of new Set([base, company])) {
+    if (query && query !== yahooSymbol) sources.push(() => searchNews(query, yahooSymbol));
   }
 
   let answered = false;
