@@ -20,7 +20,7 @@ import Sidebar from "@/components/Sidebar";
 import QuickSettings from "@/components/QuickSettings";
 import { usePortfolio } from "@/context/PortfolioContext";
 import { stockAPI, StockQuote } from "@/lib/api";
-import { formatCurrency, formatPercent, formatDateTime, signPrefix, signTone } from "@/lib/utils";
+import { convertCurrency, formatCurrency, formatPercent, formatDateTime, isCryptoSymbol, signPrefix, signTone } from "@/lib/utils";
 
 export default function Dashboard() {
   const router = useRouter();
@@ -44,6 +44,7 @@ export default function Dashboard() {
     refreshUserData,
     settings,
     market,
+    currency,
     notifications,
   } = usePortfolio();
 
@@ -90,14 +91,14 @@ export default function Dashboard() {
   // Starred watchlist items
   const starredWatchlist = watchlist.filter((w) => w.starred).slice(0, 4);
 
-  // Portfolio allocation - detect crypto by checking against loaded crypto symbols
-  const cryptoSymbolSet = new Set(crypto.map((c) => c.symbol));
-  const stockValue = holdings
-    .filter((h) => !cryptoSymbolSet.has(h.symbol))
-    .reduce((sum, h) => sum + h.shares * h.currentPrice, 0);
-  const cryptoValue = holdings
-    .filter((h) => cryptoSymbolSet.has(h.symbol))
-    .reduce((sum, h) => sum + h.shares * h.currentPrice, 0);
+  // Portfolio allocation. Holdings are priced in their own market's currency (an NSE stock in
+  // rupees, crypto in dollars), so each is converted to the display currency before they're added up.
+  const stockHoldings = holdings.filter((h) => !isCryptoSymbol(h.symbol));
+  const cryptoHoldings = holdings.filter((h) => isCryptoSymbol(h.symbol));
+  const inDisplayCurrency = (h: (typeof holdings)[number]) =>
+    convertCurrency(h.shares * h.currentPrice, h.currency || "USD", currency);
+  const stockValue = stockHoldings.reduce((sum, h) => sum + inDisplayCurrency(h), 0);
+  const cryptoValue = cryptoHoldings.reduce((sum, h) => sum + inDisplayCurrency(h), 0);
   const cashValue = buyingPower;
   const totalValue = stockValue + cryptoValue + cashValue;
 
@@ -238,7 +239,7 @@ export default function Dashboard() {
             <span className="label">Active Positions</span>
             <span className="figure-lg">{holdings.length}</span>
             <span className="text-xs text-muted tabular-nums">
-              {holdings.filter((h) => !cryptoSymbolSet.has(h.symbol)).length} stocks, {holdings.filter((h) => cryptoSymbolSet.has(h.symbol)).length} crypto
+              {stockHoldings.length} stocks, {cryptoHoldings.length} crypto
             </span>
           </div>
         </div>

@@ -21,7 +21,7 @@ import {
 import Sidebar from "@/components/Sidebar";
 import PageHeader from "@/components/PageHeader";
 import { usePortfolio } from "@/context/PortfolioContext";
-import { formatCurrency, formatPercent, signPrefix, signTone } from "@/lib/utils";
+import { convertCurrency, formatCurrency, formatPercent, signPrefix, signTone } from "@/lib/utils";
 import { todaysChange } from "@/lib/dayChange";
 
 export default function PortfolioPage() {
@@ -43,6 +43,7 @@ export default function PortfolioPage() {
     refreshPrices,
     refreshUserData,
     settings,
+    currency,
   } = usePortfolio();
 
   // Handle manual refresh
@@ -82,10 +83,14 @@ export default function PortfolioPage() {
     });
   }, [holdings, getStockBySymbol, transactions]);
 
-  // Sort by value for allocation
+  // Sort by value for allocation. Each value is in its holding's own currency (rupees for an NSE
+  // stock, dollars for crypto), so they're compared in the display currency, as holdingsValue is.
   const sortedByValue = useMemo(
-    () => [...holdingsWithPL].sort((a, b) => b.value - a.value),
-    [holdingsWithPL]
+    () =>
+      holdingsWithPL
+        .map((h) => ({ ...h, displayValue: convertCurrency(h.value, h.currency, currency) }))
+        .sort((a, b) => b.displayValue - a.displayValue),
+    [holdingsWithPL, currency]
   );
 
   // Top gainers and losers
@@ -125,8 +130,8 @@ export default function PortfolioPage() {
     return sortedByValue.slice(0, 6).map((h, i) => ({
       symbol: h.symbol,
       name: h.name,
-      value: h.value,
-      percent: (h.value / holdingsValue) * 100,
+      value: h.displayValue,
+      percent: (h.displayValue / holdingsValue) * 100,
       color: COLORS[i % COLORS.length],
     }));
   }, [sortedByValue, holdingsValue]);
@@ -134,7 +139,7 @@ export default function PortfolioPage() {
   // "Others" category if more than 6 holdings
   const othersValue = useMemo(() => {
     if (sortedByValue.length <= 6) return 0;
-    return sortedByValue.slice(6).reduce((sum, h) => sum + h.value, 0);
+    return sortedByValue.slice(6).reduce((sum, h) => sum + h.displayValue, 0);
   }, [sortedByValue]);
 
   const handleRowClick = (symbol: string) => {

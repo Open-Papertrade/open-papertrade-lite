@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, Suspense } from "react";
+import { useState, useEffect, useCallback, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import QuickSettings from "@/components/QuickSettings";
@@ -8,6 +8,19 @@ import AdvancedChart from "@/components/chart/AdvancedChart";
 import { IndicatorId, ChartMode, Drawing } from "@/components/chart/types";
 import { TimeRange, stockAPI } from "@/lib/api";
 import { Search } from "lucide-react";
+import { usePortfolio } from "@/context/PortfolioContext";
+
+// The quick picks follow the account's market; crypto is open to both.
+const IN_PRESET_SYMBOLS = [
+  { symbol: "RELIANCE.NS", name: "Reliance Industries" },
+  { symbol: "TCS.NS", name: "Tata Consultancy Services" },
+  { symbol: "HDFCBANK.NS", name: "HDFC Bank" },
+  { symbol: "INFY.NS", name: "Infosys" },
+  { symbol: "ICICIBANK.NS", name: "ICICI Bank" },
+  { symbol: "SBIN.NS", name: "State Bank of India" },
+  { symbol: "BTC-USD", name: "Bitcoin" },
+  { symbol: "ETH-USD", name: "Ethereum" },
+];
 
 const PRESET_SYMBOLS = [
   { symbol: "AAPL", name: "Apple Inc." },
@@ -66,6 +79,8 @@ function ChartPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
+  const { market } = usePortfolio();
+  const presets = market === "IN" ? IN_PRESET_SYMBOLS : PRESET_SYMBOLS;
   const [symbol, setSymbol] = useState("AAPL");
   const [symbolName, setSymbolName] = useState<string | undefined>(undefined);
   const [searchInput, setSearchInput] = useState("");
@@ -80,14 +95,30 @@ function ChartPageContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // With no symbol in the link and none picked yet, open on the account's market. The market
+  // arrives after the first render, so this runs again when it does.
+  const linkHadSymbol = useRef(Boolean(searchParams.get("symbol")));
+  const symbolPicked = useRef(false);
+  const pickSymbol = (next: string) => {
+    symbolPicked.current = true;
+    setSymbol(next);
+  };
+  useEffect(() => {
+    if (linkHadSymbol.current || symbolPicked.current) return;
+    setSymbol(market === "IN" ? IN_PRESET_SYMBOLS[0].symbol : PRESET_SYMBOLS[0].symbol);
+  }, [market]);
+
   // Reload layout when symbol changes (client only)
   useEffect(() => {
     if (!hydrated) return;
     setLayout(loadLayout(symbol));
+    // Only this symbol's answer may name it: an earlier one can arrive late.
+    let current = true;
     stockAPI
       .getProfile(symbol)
-      .then((p) => setSymbolName(typeof p.name === "string" ? p.name : undefined))
-      .catch(() => setSymbolName(undefined));
+      .then((p) => { if (current) setSymbolName(typeof p.name === "string" ? p.name : undefined); })
+      .catch(() => { if (current) setSymbolName(undefined); });
+    return () => { current = false; };
   }, [symbol, hydrated]);
 
   // Sync URL
@@ -108,7 +139,7 @@ function ChartPageContent() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchInput.trim()) {
-      setSymbol(searchInput.trim().toUpperCase());
+      pickSymbol(searchInput.trim().toUpperCase());
       setSearchInput("");
     }
   };
@@ -153,11 +184,11 @@ function ChartPageContent() {
 
         {/* Preset symbols: a one-of-many choice, so a segmented control */}
         <div className="seg flex-wrap self-start max-w-full" role="group" aria-label="Preset symbols">
-          {PRESET_SYMBOLS.map((s) => (
+          {presets.map((s) => (
             <button
               type="button"
               key={s.symbol}
-              onClick={() => setSymbol(s.symbol)}
+              onClick={() => pickSymbol(s.symbol)}
               aria-pressed={symbol === s.symbol}
               className={`seg-item ${symbol === s.symbol ? "is-active" : ""}`}
             >

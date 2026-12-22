@@ -110,8 +110,9 @@ export function formatCurrency(
   // For JPY, no decimal places
   const decimals = targetCurrency === 'JPY' ? 0 : 2;
 
-  // The minus goes before the symbol: "-$4.32", not "$-4.32".
-  const minus = displayValue < 0 ? '-' : '';
+  // The minus goes before the symbol: "-$4.32", not "$-4.32". A loss too small to show
+  // (under half a cent) prints as zero, not "-$0.00".
+  const minus = displayValue < 0 && Math.round(-displayValue * 10 ** decimals) > 0 ? '-' : '';
   const amount = Math.abs(displayValue);
 
   if (compact && amount >= 1000) {
@@ -167,18 +168,23 @@ export function getSymbolCurrency(symbol: string): string {
 }
 
 export function formatPercent(value: number, showSign = true): string {
-  const sign = showSign && value > 0 ? "+" : "";
-  return `${sign}${value.toFixed(2)}%`;
+  // Under 0.005% prints as 0.00%, with no sign: not "-0.00%".
+  const shown = Math.abs(value) < 0.005 ? 0 : value;
+  const sign = showSign && shown > 0 ? "+" : "";
+  return `${sign}${shown.toFixed(2)}%`;
 }
 
-/** The colour class for a signed amount: up, down, or none for exactly zero. */
+// Amounts and percentages print to two decimals, so anything under half of the last one reads as zero.
+const SHOWN_AS_ZERO = 0.005;
+
+/** The colour class for a signed amount: up, down, or none for zero (or too little to show). */
 export function signTone(value: number): "up" | "down" | "" {
-  return value > 0 ? "up" : value < 0 ? "down" : "";
+  return value >= SHOWN_AS_ZERO ? "up" : value <= -SHOWN_AS_ZERO ? "down" : "";
 }
 
 /** "+" for a gain, nothing for zero or a loss (a loss carries its own minus sign). */
 export function signPrefix(value: number): string {
-  return value > 0 ? "+" : "";
+  return value >= SHOWN_AS_ZERO ? "+" : "";
 }
 
 /**

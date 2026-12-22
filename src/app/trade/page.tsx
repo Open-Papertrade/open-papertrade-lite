@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, useCallback, Suspense } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Search,
@@ -165,18 +165,22 @@ function TradePageContent() {
     fetchQuote(defaultSymbol);
   }, [market]);
 
-  // Fetch quote for selected symbol
+  // Fetch quote for selected symbol. Only the latest request may set the quote: the page asks for
+  // the US default before the account's market loads, and that answer can arrive after the one for
+  // the stock now on screen (Apple's price under RELIANCE.NS).
+  const latestQuoteSymbol = useRef<string | null>(null);
   const fetchQuote = useCallback(async (symbol: string) => {
+    latestQuoteSymbol.current = symbol;
     setIsLoadingQuote(true);
     try {
       const result = await stockAPI.getQuote(symbol);
-      if (result.success && result.data) {
+      if (latestQuoteSymbol.current === symbol && result.success && result.data) {
         setSelectedQuote(result.data);
       }
     } catch (error) {
       console.error("Failed to fetch quote:", error);
     } finally {
-      setIsLoadingQuote(false);
+      if (latestQuoteSymbol.current === symbol) setIsLoadingQuote(false);
     }
   }, []);
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  convertCurrency, formatCurrency, formatWinRate, setExchangeRates, signPrefix, signTone,
+  convertCurrency, formatCurrency, formatPercent, formatWinRate, setExchangeRates, signPrefix, signTone,
 } from "@/lib/utils";
 
 describe("formatWinRate", () => {
@@ -19,6 +19,13 @@ describe("signTone and signPrefix", () => {
   it("leave an exact zero neutral", () => {
     expect(signTone(0)).toBe("");
     expect(signPrefix(0)).toBe("");
+  });
+
+  it("leave an amount too small to show neutral, so it never reads -$0.00", () => {
+    expect(signTone(-0.001)).toBe("");
+    expect(signPrefix(0.004)).toBe("");
+    expect(formatCurrency(-0.001, false, { currency: "USD" })).toBe("$0.00");
+    expect(formatPercent(-0.001)).toBe("0.00%");
   });
 
   it("mark gains and losses", () => {
