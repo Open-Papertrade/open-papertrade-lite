@@ -78,24 +78,24 @@ function HeroArticle({ article }: { article: NewsArticle }) {
       rel="noopener noreferrer"
       className="group flex flex-col gap-3 rounded-md"
     >
-      {/* Hero image */}
-      <div className="relative w-full flex-1 min-h-48 overflow-hidden rounded-md bg-paper">
-        {article.thumbnail ? (
+      {/* Hero image; an article without one (Google News has none) is set as text alone. */}
+      {article.thumbnail && (
+        <div className="relative w-full flex-1 min-h-48 overflow-hidden rounded-md bg-paper">
           <img
             src={article.thumbnail}
             alt=""
             className="absolute inset-0 w-full h-full object-cover"
           />
-        ) : (
-          <div className="absolute inset-0 flex items-center justify-center">
-            <Newspaper size={32} aria-hidden="true" className="text-muted" />
-          </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Content */}
       <div className="flex flex-col gap-2">
-        <h3 className="text-base font-semibold text-ink leading-snug line-clamp-2 group-hover:underline underline-offset-4 decoration-1">
+        <h3
+          className={`font-semibold text-ink leading-snug group-hover:underline underline-offset-4 decoration-1 ${
+            article.thumbnail ? "text-base line-clamp-2" : "text-lg line-clamp-4"
+          }`}
+        >
           {article.title}
         </h3>
         <ArticleMeta article={article} />
@@ -112,20 +112,16 @@ function ArticleRow({ article }: { article: NewsArticle }) {
       rel="noopener noreferrer"
       className="group flex gap-3 p-2.5 rounded-md hover:bg-paper-3 transition-colors"
     >
-      {/* Thumbnail */}
-      <div className="w-18 h-full min-h-12 rounded-sm overflow-hidden shrink-0 bg-paper">
-        {article.thumbnail ? (
+      {/* Thumbnail, when the article has one */}
+      {article.thumbnail && (
+        <div className="w-18 h-full min-h-12 rounded-sm overflow-hidden shrink-0 bg-paper">
           <img
             src={article.thumbnail}
             alt=""
             className="w-full h-full object-cover"
           />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <Newspaper size={14} aria-hidden="true" className="text-muted" />
-          </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Text content */}
       <div className="flex-1 min-w-0 flex flex-col justify-center gap-1.5">
@@ -153,19 +149,15 @@ function SecondaryCard({ article }: { article: NewsArticle }) {
       rel="noopener noreferrer"
       className="group flex flex-col gap-2.5 rounded-md"
     >
-      <div className="relative w-full h-28 overflow-hidden rounded-md bg-paper">
-        {article.thumbnail ? (
+      {article.thumbnail && (
+        <div className="relative w-full h-28 overflow-hidden rounded-md bg-paper">
           <img
             src={article.thumbnail}
             alt=""
             className="w-full h-full object-cover"
           />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <Newspaper size={20} aria-hidden="true" className="text-muted" />
-          </div>
-        )}
-      </div>
+        </div>
+      )}
       <div className="flex-1 flex flex-col justify-between gap-2">
         <p className="text-sm font-medium text-ink leading-snug line-clamp-2 group-hover:underline underline-offset-4 decoration-1">
           {article.title}

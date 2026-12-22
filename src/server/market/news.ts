@@ -7,12 +7,19 @@
  * US, every search keeps only the articles tagged with this listing: Yahoo's
  * search matches text, so "TCS.NS" finds TransConnect Services (TCS), "TCS"
  * finds Tecsys, whose US ticker is TCS, and "RELIANCE" finds Reliance Steel.
+ *
+ * Yahoo has almost no news about most Indian companies, and what it has is
+ * mostly press releases, so an Indian stock also gets Google News's India
+ * edition, searched by the company's name; the two are shown newest first.
  */
 import { cacheGet, cacheSet } from "../cache";
+import { googleNews } from "./google-news";
 import { normalizeSymbol, quoteEntry } from "./quotes";
 import { INDEX_SYMBOLS, searchYahoo, toDate } from "./yahoo";
 
 const NEWS_TTL = 1800;
+/** How long news is kept when Google couldn't be asked, so the next visitor tries Google again soon. */
+const RETRY_TTL = 300;
 const MAX_ARTICLES = 10;
 /** Exchanges that list the same companies: an article tagged with either listing is about this one. */
 const SISTER_EXCHANGES: Record<string, string[]> = { NS: ["NS", "BO"], BO: ["NS", "BO"] };
@@ -53,6 +60,11 @@ export function isAbout(related: string, listing: string): boolean {
   return (SISTER_EXCHANGES[exchange] ?? [exchange]).includes(exchangeOf(related));
 }
 
+/** Whether a ticker is listed in India (NSE or BSE), where Yahoo has the least news. */
+export function isIndian(ticker: string): boolean {
+  return exchangeOf(ticker) in SISTER_EXCHANGES;
+}
+
 /** The company's name as a search query ("Infosys Limited" -> "Infosys"); "" when it isn't known. */
 export function companyQuery(name: string | null | undefined): string {
   const words = (name ?? "").replace(/,/g, " ").split(/\s+/).filter(Boolean);
@@ -82,6 +94,18 @@ async function searchNews(query: string, about = ""): Promise<NewsArticle[]> {
     });
   }
   return articles;
+}
+
+/** Yahoo's articles followed by Google's, without repeats (by headline), newest first. */
+function combine(yahoo: NewsArticle[], google: NewsArticle[]): NewsArticle[] {
+  const seen = new Set<string>();
+  const unique = [...yahoo, ...google].filter((a) => {
+    const headline = a.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (seen.has(headline)) return false;
+    seen.add(headline);
+    return true;
+  });
+  return unique.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)).slice(0, MAX_ARTICLES);
 }
 
 /** Articles for `symbol`: an empty list when there are none; null when every request failed. */
@@ -116,7 +140,19 @@ export async function getNews(symbol: string): Promise<NewsArticle[] | null> {
       console.warn(`[market] Yahoo news failed for ${s}:`, err instanceof Error ? err.message.slice(0, 200) : err);
     }
   }
+
+  let ttl = NEWS_TTL;
+  if (isIndian(yahooSymbol)) {
+    try {
+      articles = combine(articles ?? [], await googleNews(company || base));
+      answered = true;
+    } catch (err) {
+      ttl = RETRY_TTL;
+      console.warn(`[market] Google News failed for ${s}:`, err instanceof Error ? err.message.slice(0, 200) : err);
+    }
+  }
+
   articles ??= answered ? [] : null;
-  if (articles !== null) await cacheSet(key, articles, NEWS_TTL);
+  if (articles !== null) await cacheSet(key, articles, ttl);
   return articles;
 }
