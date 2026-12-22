@@ -55,6 +55,8 @@ interface PortfolioContextType {
   applyTheme: (theme: string) => void;
 
   // Loading/Error states
+  /** First load after signing in: the account (profile, holdings, orders...) and then prices. */
+  startup: { account: boolean; prices: boolean };
   isLoading: boolean;
   error: string | null;
   lastUpdated: Date | null;
@@ -174,11 +176,19 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     } else {
       root.classList.toggle('light', t === 'LIGHT');
     }
+    // Remembered on this device, so the next visit paints in this theme from the start (layout.tsx).
+    try {
+      localStorage.setItem('theme', t);
+    } catch {
+      // Storage can be off (private windows); the theme still applies once the account loads.
+    }
     setThemeState(t);
   }, []);
 
   // Loading states
   const [isLoading, setIsLoading] = useState(false);
+  const [accountLoaded, setAccountLoaded] = useState(false);
+  const [pricesLoaded, setPricesLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
 
@@ -478,7 +488,12 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   // Fetch user data and prices on mount
   useEffect(() => {
     if (isMaintenance || authLoading || !isAuthenticated) return;
-    refreshUserData().then((fetchedMarket) => refreshPrices(fetchedMarket));
+    refreshUserData()
+      .then((fetchedMarket) => {
+        setAccountLoaded(true);
+        return refreshPrices(fetchedMarket);
+      })
+      .finally(() => setPricesLoaded(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isMaintenance, authLoading, isAuthenticated]); // Run when auth state resolves
 
@@ -817,6 +832,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         alerts,
         transactions,
         orders,
+        startup: { account: accountLoaded, prices: pricesLoaded },
         isLoading,
         error,
         lastUpdated,

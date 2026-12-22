@@ -28,6 +28,9 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/** Pages anyone can open signed out; every other page sends a signed-out visitor to /login. */
+export const PUBLIC_PATHS = ["/login", "/signup", "/verify-email", "/forgot-password", "/reset-password", "/maintenance"];
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -48,11 +51,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch(() => {});
   }, [pathname, router]);
 
-  const publicPaths = ["/login", "/signup", "/verify-email", "/forgot-password", "/reset-password", "/maintenance"];
 
   // Redirect unauthenticated users to login
   useEffect(() => {
-    if (!isLoading && !user && !publicPaths.includes(pathname)) {
+    if (!isLoading && !user && !PUBLIC_PATHS.includes(pathname)) {
       router.replace("/login");
     }
   }, [isLoading, user, pathname, router]);

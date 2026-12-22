@@ -51,6 +51,13 @@
   --color-scrim: oklch(10% 0.005 60 / 0.72);
   /* Always light, in both modes: toggle knobs and the ground a QR code needs to scan. */
   --color-chalk: oklch(99% 0.002 75);
+  /* The logo's paper dart (public/logo.png): its lit facet and its shaded one, both as they look
+     turned edge-on while the start-up screen folds them open, and the shadow it casts. */
+  --color-logo: #ff5c00;
+  --color-logo-shade: #cc4a00;
+  --color-logo-turned: #7a2e00;
+  --color-logo-shade-turned: #5c2200;
+  --color-cast: oklch(4% 0.004 60 / 0.55);
 
   /* Chart series: one lightness ramp on the accent hue, then neutrals for reference lines.
      Assigned in this order, never cycled; canvas charts read them through src/lib/theme.ts. */
@@ -161,6 +168,9 @@
   --color-series-5: oklch(58% 0.012 60);
   --color-series-6: oklch(74% 0.1 80);
   --shadow-pop: 0 8px 24px oklch(22% 0.01 60 / 0.14);
+  --color-logo-turned: #ffb48a;
+  --color-logo-shade-turned: #e08a5c;
+  --color-cast: oklch(22% 0.01 60 / 0.22);
 }
 
 @media (max-width: 60rem) {
