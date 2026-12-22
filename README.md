@@ -33,9 +33,10 @@ One serverless Next.js app: no backend to run, free to host.
 - **Look back** over every trade, and export your history as a CSV file.
 - **Watch** the stocks you care about, and get an email when a price alert goes off.
 - **Read the charts:** candlesticks, indicators and drawing tools, with a saved layout for each symbol.
+- **Trade with friends:** add them by username, see how they're doing and send them money.
 - **Make it yours:** 10 display currencies, and dark, light or automatic themes.
 
-It's laid out for phones too, and installs on Android as an app. Reports, backtesting, the AI coach, filings research, copy trading, the leaderboard and friends are in the [full app](https://open-papertrade.vercel.app).
+Every account starts with $20,000 of virtual money. It's laid out for phones too, and installs on Android as an app. Reports, backtesting, the AI coach, filings research, copy trading and the leaderboard are in the [full app](https://open-papertrade.vercel.app).
 
 ## Run it on your machine
 

@@ -424,6 +424,18 @@ export interface FriendsListResponse {
   pendingOutgoing: FriendInfo[];
 }
 
+/** Cash sent between friends. Each side's amount is in that account's currency. */
+export interface Transfer {
+  id: string;
+  fromUser: string;
+  toUser: string;
+  senderDisplayAmount: number;
+  senderCurrency: string;
+  recipientDisplayAmount: number;
+  recipientCurrency: string;
+  createdAt: string;
+}
+
 export type FriendshipStatus =
   | { status: 'self' }
   | { status: 'none' }
@@ -927,6 +939,41 @@ class UserAPI {
    */
   async getExchangeRates(): Promise<{ rates: Record<string, number>; status: { cached: boolean; is_fallback: boolean }; source?: RateSource }> {
     return this.fetch('/users/exchange-rates/');
+  }
+
+  /** Friends with their stats, and friend requests either way. */
+  async getFriends(): Promise<FriendsListResponse> {
+    return this.fetch('/users/friends/');
+  }
+
+  /** Ask someone to be friends; if they had already asked, this accepts. */
+  async sendFriendRequest(username: string): Promise<{ status: 'pending' | 'accepted'; friendshipId: string }> {
+    return this.fetch(`/users/friends/request/${encodeURIComponent(username)}/`, { method: 'POST' });
+  }
+
+  async respondFriendRequest(friendshipId: string, action: 'accept' | 'reject'): Promise<{ success: boolean; status: string }> {
+    return this.fetch(`/users/friends/${friendshipId}/respond/`, {
+      method: 'POST',
+      body: JSON.stringify({ action }),
+    });
+  }
+
+  /** Remove a friend, or withdraw or decline a request. */
+  async removeFriend(friendshipId: string): Promise<{ success: boolean }> {
+    return this.fetch(`/users/friends/${friendshipId}/`, { method: 'DELETE' });
+  }
+
+  /** Send cash to a friend; `amount` is in the account's currency. */
+  async transferFunds(toUsername: string, amount: number): Promise<{ success: boolean; transfer: Transfer; buyingPower: number }> {
+    return this.fetch('/users/transfer/', {
+      method: 'POST',
+      body: JSON.stringify({ to_username: toUsername, amount }),
+    });
+  }
+
+  /** The latest 50 transfers in or out of the account, newest first. */
+  async getTransfers(): Promise<Transfer[]> {
+    return this.fetch('/users/transfers/');
   }
 
 }

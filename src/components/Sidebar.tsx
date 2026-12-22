@@ -40,6 +40,7 @@ const navItems = [
   { icon: <Repeat size={17} />, label: "Trade", href: "/trade" },
   { icon: <History size={17} />, label: "History", href: "/history" },
   { icon: <Star size={17} />, label: "Watchlist", href: "/watchlist" },
+  { icon: <Users size={17} />, label: "Friends", href: "/friends" },
 ];
 
 // The full app's other features, in its menu order. Here each one is locked and
@@ -51,7 +52,6 @@ const lockedItems = [
   { icon: <FileSearch size={17} />, label: "Filings Research" },
   { icon: <Copy size={17} />, label: "Copy Trading" },
   { icon: <Trophy size={17} />, label: "Leaderboard" },
-  { icon: <Users size={17} />, label: "Friends" },
 ];
 
 const accountItem = { icon: <Settings size={17} />, label: "Account", href: "/account" };

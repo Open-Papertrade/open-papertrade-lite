@@ -914,7 +914,7 @@ export default function AccountPage() {
                 <li>Watchlist and price alerts will be cleared</li>
                 <li>All achievements and XP will be reset</li>
                 <li>Pending limit orders will be cancelled</li>
-                <li>Buying power will reset to initial balance</li>
+                <li>Buying power will go back to your starting cash, plus or minus money sent between you and friends</li>
               </ul>
               <p className="notice notice-warn mb-5 text-xs font-medium text-left">
                 You can only reset your account once every 30 days.
