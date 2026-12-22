@@ -331,8 +331,8 @@ export default function WatchlistPage() {
           <div className="panel min-w-0 flex flex-col xl:flex-1">
             {/* Toolbar */}
             <div className="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-rule">
-              {/* Search */}
-              <div className="relative flex-1 min-w-[12rem]">
+              {/* Search: a row of its own on a phone, with Filter and Sort under it */}
+              <div className="relative flex-1 min-w-[12rem] max-sm:basis-full">
                 <Search
                   size={16}
                   aria-hidden="true"
@@ -342,7 +342,7 @@ export default function WatchlistPage() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => handleSearch(e.target.value)}
-                  placeholder="Search or add stocks..."
+                  placeholder="Search or add a stock"
                   aria-label="Search or add stocks"
                   className="field pl-9 pr-10"
                 />
@@ -453,10 +453,10 @@ export default function WatchlistPage() {
                       key={stock.symbol}
                       className={`${settings.compactMode ? "p-3" : "p-4"} hover:bg-paper-3 transition-colors group relative`}
                     >
-                      {/* Header */}
-                      <div className="flex items-start justify-between gap-2 mb-3">
+                      {/* Header. On a phone the price sits on this line, so each stock takes one short row. */}
+                      <div className="flex items-start justify-between gap-2 mb-3 max-sm:items-center">
                         <div
-                          className="cursor-pointer min-w-0"
+                          className="cursor-pointer min-w-0 max-sm:flex-1"
                           onClick={() => navigateToTrade(stock.symbol)}
                         >
                           <div className="ticker text-base hover:underline underline-offset-4">
@@ -464,6 +464,14 @@ export default function WatchlistPage() {
                           </div>
                           <div className="text-xs text-muted truncate">
                             {stock.name}
+                          </div>
+                        </div>
+                        <div className="sm:hidden text-right tabular-nums shrink-0">
+                          <div className="text-base font-semibold text-ink">
+                            {formatCurrency(stock.price, false, { sourceCurrency: stock.currency || "USD" })}
+                          </div>
+                          <div className={`text-xs font-medium ${isPositive ? "up" : "down"}`}>
+                            {formatPercent(stock.changePercent)}
                           </div>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
@@ -490,7 +498,7 @@ export default function WatchlistPage() {
                       </div>
 
                       {/* Price */}
-                      <div className="mb-3">
+                      <div className="mb-3 max-sm:hidden">
                         <div className="text-xl font-semibold tabular-nums text-ink">
                           {formatCurrency(stock.price, false, { sourceCurrency: stock.currency || "USD" })}
                         </div>
@@ -573,7 +581,7 @@ export default function WatchlistPage() {
                   <BellOff size={28} aria-hidden="true" className="text-muted mb-1" />
                   <span className="empty-title">No alerts set</span>
                   <span className="text-xs text-muted">
-                    Click the bell icon on any stock to create one
+                    Use the bell on any stock to set one
                   </span>
                 </div>
               ) : (

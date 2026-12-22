@@ -92,20 +92,28 @@ export default function MarketsPage() {
                     <th scope="col" className={th}>Symbol</th>
                     <th scope="col" className={`${th} max-sm:hidden`}>Name</th>
                     <th scope="col" className={`${th} num`}>Price</th>
-                    <th scope="col" className={`${th} num`}>Change</th>
-                    <th scope="col" className={`${th} num`}>Action</th>
+                    <th scope="col" className={`${th} num max-sm:hidden`}>Change</th>
+                    <th scope="col" className={`${th} num`}><span className="max-sm:sr-only">Action</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {stocks.map((stock) => (
                     <tr key={stock.symbol}>
-                      <td className={`${td} ticker whitespace-nowrap`}>{stock.symbol}</td>
+                      <td className={`${td} ticker whitespace-nowrap`}>
+                        <Link href={`/trade?symbol=${encodeURIComponent(stock.symbol)}`} className="hover:underline underline-offset-4 rounded-sm">
+                          {stock.symbol}
+                        </Link>
+                      </td>
                       <td className={`${td} text-ink-2 max-sm:hidden`}>{stock.name}</td>
                       <td className={`${td} num whitespace-nowrap`}>
                         {formatCurrency(stock.price, false, { sourceCurrency: stock.currency || 'USD' })}
+                        {/* On a phone the change sits under the price instead of in a column of its own. */}
+                        <span className={`sm:hidden block text-xs ${stock.changePercent >= 0 ? "text-up" : "text-down"}`}>
+                          {formatPercent(stock.changePercent)}
+                        </span>
                       </td>
                       <td
-                        className={`${td} num whitespace-nowrap ${
+                        className={`${td} num whitespace-nowrap max-sm:hidden ${
                           stock.changePercent >= 0 ? "text-up" : "text-down"
                         }`}
                       >
@@ -125,7 +133,7 @@ export default function MarketsPage() {
                               <Plus size={14} aria-hidden="true" />
                             </button>
                           )}
-                          <Link href="/trade" className="btn btn-secondary btn-sm">
+                          <Link href={`/trade?symbol=${encodeURIComponent(stock.symbol)}`} className="btn btn-secondary btn-sm max-sm:hidden">
                             Trade
                           </Link>
                         </div>

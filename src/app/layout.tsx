@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Archivo, DM_Mono } from "next/font/google";
 import { PortfolioProvider } from "@/context/PortfolioContext";
 import { AuthProvider } from "@/context/AuthContext";
@@ -25,6 +25,11 @@ const dmMono = DM_Mono({
 export const metadata: Metadata = {
   title: `Open Papertrade - Trading Dashboard`,
   description: APP_CONFIG.tagline,
+};
+
+// Android colours the browser's bars with this (the page's dark ground), as the app does.
+export const viewport: Viewport = {
+  themeColor: "#100e0c",
 };
 
 export default function RootLayout({

@@ -154,16 +154,15 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
+        // Where it sits (bottom left; above the bottom bar on a phone) is .toast-stack in globals.css.
+        className="toast-stack"
         style={{
           position: "fixed",
-          bottom: 24,
-          left: 24,
           zIndex: 9997,
           display: "flex",
           flexDirection: "column-reverse", // newest at bottom, older stacks upward
           gap: 12,
           pointerEvents: "none",
-          maxWidth: 400,
         }}
       >
         {toasts.map((t) => {

@@ -149,7 +149,7 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by name or symbol (e.g., Apple, AAPL, Reliance)"
+            placeholder="Search by name or symbol"
             aria-label="Search by name or symbol"
             className="flex-1 min-w-0 min-h-10 bg-transparent text-base text-ink placeholder:text-muted rounded-sm"
           />
@@ -163,7 +163,11 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
               <X size={16} aria-hidden="true" />
             </button>
           )}
-          <kbd>Esc</kbd>
+          {/* Esc closes it from a keyboard; a phone has no Esc key, so it gets a Cancel button. */}
+          <kbd className="[@media(pointer:coarse)]:hidden">Esc</kbd>
+          <button type="button" onClick={onClose} className="btn btn-ghost btn-sm -mr-2 [@media(pointer:fine)]:hidden">
+            Cancel
+          </button>
         </div>
 
         {/* Results */}
@@ -182,25 +186,25 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                 return (
                   <div
                     key={`${result.symbol}-${result.exchange || ''}`}
-                    className="flex items-center gap-4 px-4 py-2.5 hover:bg-paper-3 cursor-pointer group transition-colors"
+                    className="flex items-center gap-3 sm:gap-4 px-4 py-2.5 hover:bg-paper-3 cursor-pointer group transition-colors"
                   >
                     <div className="flex-1 min-w-0" onClick={() => handleTrade(result.symbol)}>
                       <div className="flex items-center gap-2">
-                        <span className="ticker text-sm">{result.symbol}</span>
+                        <span className="ticker text-sm truncate">{result.symbol}</span>
                         {result.exchangeDisplay && <span className="tag">{result.exchangeDisplay}</span>}
                         {result.type && result.type !== "EQUITY" && <span className="tag">{result.type}</span>}
                       </div>
                       <span className="text-xs text-muted line-clamp-1">{result.name}</span>
                     </div>
                     {quote && (
-                      <div className="text-right tabular-nums">
-                        <div className="text-sm text-ink">{formatCurrency(quote.price)}</div>
+                      <div className="text-right tabular-nums shrink-0">
+                        <div className="text-sm text-ink">{formatCurrency(quote.price, false, { sourceCurrency: quote.currency || "USD" })}</div>
                         <div className={`text-xs ${quote.changePercent >= 0 ? "up" : "down"}`}>
                           {formatPercent(quote.changePercent)}
                         </div>
                       </div>
                     )}
-                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity max-sm:hidden">
                       {!isInWatchlist(result.symbol) && (
                         <button
                           type="button"
@@ -245,20 +249,20 @@ export default function SearchModal({ isOpen, onClose }: SearchModalProps) {
                 <div
                   key={stock.symbol}
                   onClick={() => handleTrade(stock.symbol)}
-                  className="flex items-center gap-4 px-4 py-2.5 hover:bg-paper-3 cursor-pointer group transition-colors"
+                  className="flex items-center gap-3 sm:gap-4 px-4 py-2.5 hover:bg-paper-3 cursor-pointer group transition-colors"
                 >
                   <TrendingUp size={16} aria-hidden="true" className="text-muted shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <span className="ticker text-sm">{stock.symbol}</span>
+                    <span className="ticker text-sm block truncate">{stock.symbol}</span>
                     <span className="block text-xs text-muted truncate">{stock.name}</span>
                   </div>
-                  <div className="text-right tabular-nums">
-                    <div className="text-sm text-ink">{formatCurrency(stock.price)}</div>
+                  <div className="text-right tabular-nums shrink-0">
+                    <div className="text-sm text-ink">{formatCurrency(stock.price, false, { sourceCurrency: stock.currency || "USD" })}</div>
                     <div className={`text-xs ${stock.changePercent >= 0 ? "up" : "down"}`}>
                       {formatPercent(stock.changePercent)}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity max-sm:hidden">
                       {!isInWatchlist(stock.symbol) && (
                         <button
                           type="button"

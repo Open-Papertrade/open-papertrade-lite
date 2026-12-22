@@ -370,7 +370,7 @@ function TradePageContent() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value.toUpperCase())}
-              placeholder="Search by name or symbol (e.g., AAPL, Tesla, BTC)..."
+              placeholder="Search by name or symbol"
               aria-label="Search by name or symbol"
               autoComplete="off"
               spellCheck={false}

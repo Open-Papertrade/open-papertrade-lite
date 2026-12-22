@@ -159,9 +159,9 @@ function ChartPageContent() {
 
           <div className="flex flex-wrap items-center gap-2">
             <QuickSettings />
-            <span className="w-px h-6 bg-rule mx-1" aria-hidden="true" />
-            <form onSubmit={handleSearch} role="search" className="flex items-center gap-2">
-              <div className="relative">
+            <span className="w-px h-6 bg-rule mx-1 max-[60rem]:hidden" aria-hidden="true" />
+            <form onSubmit={handleSearch} role="search" className="flex items-center gap-2 max-sm:w-full">
+              <div className="relative max-sm:flex-1">
                 <Search
                   size={14}
                   aria-hidden="true"
@@ -172,7 +172,7 @@ function ChartPageContent() {
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search symbol…"
                   aria-label="Search symbol"
-                  className="field pl-9 w-44"
+                  className="field pl-9 w-44 max-sm:w-full"
                 />
               </div>
               <button type="submit" className="btn btn-primary">
@@ -215,9 +215,10 @@ function ChartPageContent() {
         <div className="panel flex items-baseline gap-3 px-4 py-2.5 text-xs text-muted">
           <span className="font-semibold text-ink-2">Tip:</span>
           <span>
-            Pick a drawing tool from the left toolbar, then click two points on the chart
-            (first click sets the start, second click completes). Press <kbd>Esc</kbd> to cancel.
-            Layouts auto-save per symbol.
+            Pick a drawing tool from the left toolbar, then tap or click two points on the chart:
+            the first sets the start, the second finishes the line.{" "}
+            <span className="[@media(pointer:coarse)]:hidden">Press <kbd>Esc</kbd> to cancel. </span>
+            Layouts save for each symbol.
           </span>
         </div>
       </main>

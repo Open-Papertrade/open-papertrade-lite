@@ -54,7 +54,8 @@ export default function QuickSettings() {
   const menu = "popover absolute top-full right-0 mt-1 p-1 z-50";
 
   return (
-    <div ref={containerRef} className="flex items-center gap-1">
+    // Under 60rem the bar's More sheet holds these as QuickSettingsInline, so headers drop them.
+    <div ref={containerRef} className="flex items-center gap-1 max-[60rem]:hidden">
       {/* Theme */}
       <div className="relative">
         <button
@@ -183,6 +184,69 @@ export default function QuickSettings() {
             })}
           </div>
         )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The same three settings laid out for a phone's More sheet: every choice visible at once and
+ * big enough to tap, with the system picker for the longer currency list.
+ */
+export function QuickSettingsInline() {
+  const { theme, applyTheme, currency, setCurrency, market, setMarket } = usePortfolio();
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between gap-3">
+        <span id="qs-theme" className="text-sm text-ink-2">Theme</span>
+        <div className="seg" role="group" aria-labelledby="qs-theme">
+          {THEMES.map(({ code, label, icon: Icon }) => (
+            <button
+              key={code}
+              type="button"
+              aria-pressed={theme === code}
+              onClick={() => applyTheme(code)}
+              className="seg-item min-h-9 px-3"
+            >
+              <Icon size={14} aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <span id="qs-market" className="text-sm text-ink-2">Market</span>
+        <div className="seg" role="group" aria-labelledby="qs-market">
+          {MARKETS.map((m) => (
+            <button
+              key={m.code}
+              type="button"
+              aria-pressed={market === m.code}
+              onClick={() => void setMarket(m.code)}
+              className="seg-item min-h-9 px-3"
+            >
+              {m.code === "IN" ? "India" : m.code}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-3">
+        <label htmlFor="qs-currency" className="text-sm text-ink-2">Currency</label>
+        <select
+          id="qs-currency"
+          value={currency}
+          onChange={(e) => void setCurrency(e.target.value)}
+          className="field w-auto min-w-40"
+        >
+          {CURRENCIES.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.code}, {c.name}
+            </option>
+          ))}
+        </select>
       </div>
     </div>
   );

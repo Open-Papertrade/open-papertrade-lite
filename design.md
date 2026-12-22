@@ -4,7 +4,7 @@ The locked system. Every Hallmark run reads this first and every screen shares i
 
 ## System
 - Genre: modern-minimal
-- Shape of the first page: app screen (the sidebar shell, a disclosure menu under 60rem)
+- Shape of the first page: app screen (the sidebar shell; under 60rem a top bar and a bottom bar, see Phones)
 - Theme: brand (the Open Papertrade orange and wordmark, re-derived; warm graphite neutrals)
 - Axes: dark/grotesk-sans/warm · posture: restrained · modes: dark (default) and light (`html.light`)
 
@@ -40,6 +40,12 @@ The spacing scale, the type scale (ratio 1.2 from 16px; app body text 14px), the
 - Fields: `.field` with a constant 1px border in `field`; focus is an inset outline, never a border change. A field matches the button beside it.
 - Choice: `.seg` with `.seg-item.is-active`; tabs: `.tabs` with `.tab.is-active` (a 2px accent underline).
 - Every control has a visible `:focus-visible` ring (2px `focus`), set once in `base.css`. Never `outline-none` without a replacement.
+
+## Phones (under 60rem, and the Android app)
+- A top bar carries the wordmark and search. A bottom bar carries Home, Markets, Trade, Portfolio and More; the current tab is ink with an accent icon. More opens a sheet from the bottom with the other pages, the display settings (theme, market, currency), the full app's locked features and sign-out.
+- Page headers drop what the bars already hold: the display settings, the search button and the default New Trade link. Under 40rem the page subtitle goes too.
+- Nothing scrolls sideways. A table that can't fit becomes two-line rows (History), or folds a column into another (Markets: the change under the price). A hover-only control never takes room on a phone.
+- Fixed layers clear the bottom bar and the system's gesture area (`env(safe-area-inset-bottom)`): page padding, toasts, the sheet.
 
 ## Motion
 - Character: brisk and still. State changes only: `--dur-micro` (120ms) for colour, `--dur-short` (220ms) for opening. Never `transition-all`, never width or height. Under reduced motion everything ends at once.

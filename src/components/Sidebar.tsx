@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -13,7 +13,9 @@ import {
   Settings,
   LogOut,
   CandlestickChart,
-  Menu,
+  Search,
+  MoreHorizontal,
+  X,
   FileBarChart,
   FlaskConical,
   Brain,
@@ -27,6 +29,8 @@ import { usePortfolio } from "@/context/PortfolioContext";
 import { useAuth } from "@/context/AuthContext";
 import { API_HOST } from "@/lib/api";
 import { APP_CONFIG } from "@/config/app";
+import SearchModal from "./SearchModal";
+import { QuickSettingsInline } from "./QuickSettings";
 
 const navItems = [
   { icon: <LayoutDashboard size={17} />, label: "Dashboard", href: "/" },
@@ -51,6 +55,18 @@ const lockedItems = [
 ];
 
 const accountItem = { icon: <Settings size={17} />, label: "Account", href: "/account" };
+
+// On a phone the bottom bar carries four destinations; the rest live in its More sheet.
+const tabItems = [
+  { icon: <LayoutDashboard size={20} />, label: "Home", href: "/" },
+  { icon: <TrendingUp size={20} />, label: "Markets", href: "/markets" },
+  { icon: <Repeat size={20} />, label: "Trade", href: "/trade" },
+  { icon: <Wallet size={20} />, label: "Portfolio", href: "/portfolio" },
+];
+const moreItems = [
+  ...navItems.filter((item) => !tabItems.some((tab) => tab.href === item.href)),
+  accountItem,
+];
 
 function NavLink({ href, icon, label, active }: { href: string; icon: ReactNode; label: string; active: boolean }) {
   return (
@@ -88,6 +104,30 @@ export default function Sidebar() {
   const router = useRouter();
   const { user } = usePortfolio();
   const { logout } = useAuth();
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+
+  // The More sheet closes on a link, on Escape and on a tap outside it; while open the page
+  // behind it stays still, and focus moves into it and back to More after.
+  useEffect(() => {
+    if (!moreOpen) return;
+    const button = moreButton.current;
+    const root = document.documentElement;
+    const overflow = root.style.overflow;
+    root.style.overflow = "hidden";
+    sheet.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMoreOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      root.style.overflow = overflow;
+      button?.focus();
+    };
+  }, [moreOpen]);
 
   const handleLogout = async () => {
     await logout();
@@ -97,6 +137,8 @@ export default function Sidebar() {
   // Match whole path segments, so /trader/... does not light up Trade.
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+
+  const moreIsCurrent = moreItems.some((item) => isActive(item.href));
 
   const links = (
     <>
@@ -157,22 +199,81 @@ export default function Sidebar() {
         {account}
       </aside>
 
-      {/* Phone and narrow windows: a top bar with the same destinations behind a disclosure. */}
+      {/* Phone and narrow windows: a top bar with search, and the bottom bar Android apps use. */}
       <header className="mobile-bar">
         <Wordmark />
-        <details className="mobile-menu">
-          <summary>
-            <Menu size={18} aria-hidden="true" />
-            Menu
-          </summary>
-          <div className="mobile-menu-panel">
-            <nav aria-label="Main" className="nav-list mb-4">
-              {links}
-            </nav>
-            {account}
-          </div>
-        </details>
+        <button
+          type="button"
+          onClick={() => setSearchOpen(true)}
+          aria-label="Search stocks and crypto"
+          className="btn btn-ghost btn-icon mobile-bar-search"
+        >
+          <Search size={19} aria-hidden="true" />
+        </button>
       </header>
+
+      <nav aria-label="Main" className="tab-bar">
+        {tabItems.map((item) => (
+          <Link key={item.href} href={item.href} className="tab-bar-item" aria-current={isActive(item.href) ? "page" : undefined}>
+            {item.icon}
+            <span>{item.label}</span>
+          </Link>
+        ))}
+        <button
+          ref={moreButton}
+          type="button"
+          onClick={() => setMoreOpen((open) => !open)}
+          aria-expanded={moreOpen}
+          aria-controls="more-sheet"
+          className={`tab-bar-item${moreIsCurrent ? " is-current" : ""}`}
+        >
+          <MoreHorizontal size={20} />
+          <span>More</span>
+        </button>
+      </nav>
+
+      {moreOpen && (
+        <div className="sheet-layer">
+          <div className="sheet-scrim scrim" aria-hidden="true" onClick={() => setMoreOpen(false)} />
+          <div
+            id="more-sheet"
+            ref={sheet}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="more-sheet-title"
+            tabIndex={-1}
+            className="sheet"
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest("a")) setMoreOpen(false);
+            }}
+          >
+            <div className="flex items-center justify-between gap-3 mb-2">
+              <h2 id="more-sheet-title" className="panel-title">More</h2>
+              <button type="button" onClick={() => setMoreOpen(false)} aria-label="Close" className="btn btn-ghost btn-icon -mr-2">
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            <nav aria-label="More pages" className="nav-list">
+              {moreItems.map((item) => (
+                <NavLink key={item.href} href={item.href} icon={item.icon} label={item.label} active={isActive(item.href)} />
+              ))}
+            </nav>
+            <section aria-labelledby="more-settings" className="sheet-section">
+              <h3 id="more-settings" className="nav-group-label px-0">Display</h3>
+              <QuickSettingsInline />
+            </section>
+            <section aria-label="In the full app" className="sheet-section nav-list">
+              <span className="nav-group-label px-0" aria-hidden="true">In the full app</span>
+              {lockedItems.map((item) => (
+                <LockedNavLink key={item.label} icon={item.icon} label={item.label} />
+              ))}
+            </section>
+            <div className="sheet-section">{account}</div>
+          </div>
+        </div>
+      )}
+
+      <SearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
     </>
   );
 }

@@ -59,7 +59,7 @@ export default function PageHeader({
           <button
             type="button"
             onClick={() => setIsSearchOpen(true)}
-            className="btn btn-secondary text-muted"
+            className="btn btn-secondary text-muted max-[60rem]:hidden"
           >
             <Search size={15} aria-hidden="true" />
             <span className="font-medium">Search…</span>
@@ -78,7 +78,8 @@ export default function PageHeader({
               {primaryButtonText}
             </button>
           ) : pathname.startsWith("/trade") && !pathname.startsWith("/trader") ? null : (
-            <Link href="/trade" className="btn btn-secondary">
+            // On a phone the bottom bar's Trade tab is this link, so the header leaves it out.
+            <Link href="/trade" className="btn btn-secondary max-[60rem]:hidden">
               {primaryButtonIcon === "plus" ? (
                 <Plus size={16} aria-hidden="true" />
               ) : (

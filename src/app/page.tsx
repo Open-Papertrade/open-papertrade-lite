@@ -142,7 +142,7 @@ export default function Dashboard() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <QuickSettings />
-            <span className="w-px h-6 bg-rule mx-1" aria-hidden="true" />
+            <span className="w-px h-6 bg-rule mx-1 max-[60rem]:hidden" aria-hidden="true" />
             <button
               type="button"
               onClick={handleRefresh}
@@ -387,7 +387,7 @@ export default function Dashboard() {
                   <Link href="/markets" className={viewAll}>View markets</Link>
                 </div>
 
-                <div className="grid grid-cols-2 divide-x divide-rule">
+                <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-rule">
                   {[
                     { title: "Top Gainers", list: gainers, none: "Nothing in this list is up today" },
                     { title: "Top Losers", list: losers, none: "Nothing in this list is down today" },
@@ -399,10 +399,10 @@ export default function Dashboard() {
                           <Link
                             key={stock.symbol}
                             href={`/trade?symbol=${stock.symbol}`}
-                            className="flex items-center justify-between min-h-10 px-2 rounded-md hover:bg-paper-3 transition-colors"
+                            className="flex items-center justify-between gap-3 min-h-10 px-2 rounded-md hover:bg-paper-3 transition-colors"
                           >
-                            <span className="ticker text-sm">{stock.symbol}</span>
-                            <span className={`text-sm font-medium tabular-nums ${signTone(stock.changePercent)}`}>
+                            <span className="ticker text-sm truncate">{stock.symbol}</span>
+                            <span className={`text-sm font-medium tabular-nums shrink-0 ${signTone(stock.changePercent)}`}>
                               {formatPercent(stock.changePercent)}
                             </span>
                           </Link>
