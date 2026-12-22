@@ -8,6 +8,9 @@ export const APP_CONFIG = {
   // App tagline
   tagline: "Paper Trading Simulator",
 
+  // Where the locked menu items (features only the full app has) send people
+  fullAppUrl: "https://open-papertrade.vercel.app/pricing",
+
   // Default user info (overridden by auth)
   defaultUser: {
     name: "",

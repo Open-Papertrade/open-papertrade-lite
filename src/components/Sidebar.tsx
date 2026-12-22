@@ -14,10 +14,19 @@ import {
   LogOut,
   CandlestickChart,
   Menu,
+  FileBarChart,
+  FlaskConical,
+  Brain,
+  FileSearch,
+  Copy,
+  Trophy,
+  Users,
+  Lock,
 } from "lucide-react";
 import { usePortfolio } from "@/context/PortfolioContext";
 import { useAuth } from "@/context/AuthContext";
 import { API_HOST } from "@/lib/api";
+import { APP_CONFIG } from "@/config/app";
 
 const navItems = [
   { icon: <LayoutDashboard size={17} />, label: "Dashboard", href: "/" },
@@ -27,8 +36,21 @@ const navItems = [
   { icon: <Repeat size={17} />, label: "Trade", href: "/trade" },
   { icon: <History size={17} />, label: "History", href: "/history" },
   { icon: <Star size={17} />, label: "Watchlist", href: "/watchlist" },
-  { icon: <Settings size={17} />, label: "Account", href: "/account" },
 ];
+
+// The full app's other features, in its menu order. Here each one is locked and
+// links to the full app's pricing page.
+const lockedItems = [
+  { icon: <FileBarChart size={17} />, label: "Reports" },
+  { icon: <FlaskConical size={17} />, label: "Backtesting" },
+  { icon: <Brain size={17} />, label: "AI Coach" },
+  { icon: <FileSearch size={17} />, label: "Filings Research" },
+  { icon: <Copy size={17} />, label: "Copy Trading" },
+  { icon: <Trophy size={17} />, label: "Leaderboard" },
+  { icon: <Users size={17} />, label: "Friends" },
+];
+
+const accountItem = { icon: <Settings size={17} />, label: "Account", href: "/account" };
 
 function NavLink({ href, icon, label, active }: { href: string; icon: ReactNode; label: string; active: boolean }) {
   return (
@@ -36,6 +58,17 @@ function NavLink({ href, icon, label, active }: { href: string; icon: ReactNode;
       {icon}
       <span>{label}</span>
     </Link>
+  );
+}
+
+function LockedNavLink({ icon, label }: { icon: ReactNode; label: string }) {
+  return (
+    <a href={APP_CONFIG.fullAppUrl} className="nav-link nav-link-locked" title={`Get the full app to use ${label}`}>
+      {icon}
+      <span>{label}</span>
+      <span className="sr-only">: in the full app, see plans</span>
+      <Lock size={13} aria-hidden="true" className="nav-lock" />
+    </a>
   );
 }
 
@@ -65,9 +98,20 @@ export default function Sidebar() {
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
-  const links = navItems.map((item) => (
-    <NavLink key={item.href} href={item.href} icon={item.icon} label={item.label} active={isActive(item.href)} />
-  ));
+  const links = (
+    <>
+      {navItems.map((item) => (
+        <NavLink key={item.href} href={item.href} icon={item.icon} label={item.label} active={isActive(item.href)} />
+      ))}
+      <div role="group" aria-label="In the full app" className="nav-list">
+        <span className="nav-group-label" aria-hidden="true">In the full app</span>
+        {lockedItems.map((item) => (
+          <LockedNavLink key={item.label} icon={item.icon} label={item.label} />
+        ))}
+      </div>
+      <NavLink href={accountItem.href} icon={accountItem.icon} label={accountItem.label} active={isActive(accountItem.href)} />
+    </>
+  );
 
   const account = (
     <div className="flex items-center gap-2 pt-3 border-t border-rule shrink-0">
