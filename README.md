@@ -7,12 +7,12 @@
 Practise trading Indian and US stocks and crypto with virtual money.<br>
 One serverless Next.js app: no backend to run, free to host.
 
-**[Open the app](https://open-papertrade-lite.vercel.app)**&emsp;**[Deploy your own](#deploy-it-for-free)**&emsp;**[See the full app](https://open-papertrade.vercel.app)**
+**[Open the app](https://open-papertrade-lite.vercel.app)**&emsp;**[Download for Android](https://github.com/Open-Papertrade/open-papertrade-lite/releases/latest/download/open-papertrade-lite.apk)**&emsp;**[Deploy your own](#deploy-it-for-free)**&emsp;**[See the full app](https://open-papertrade.vercel.app)**
 
 ![Next.js 16](https://img.shields.io/badge/Next.js-16-100e0c?style=flat-square&logo=nextdotjs&logoColor=white)
 ![Postgres on Neon](https://img.shields.io/badge/Postgres-Neon-100e0c?style=flat-square&logo=postgresql&logoColor=white)
 ![Deploys on Vercel](https://img.shields.io/badge/deploys%20on-Vercel-100e0c?style=flat-square&logo=vercel&logoColor=white)
-![Android app](https://img.shields.io/badge/Android-app-ff5c00?style=flat-square&logo=android&logoColor=white)
+[![Android app](https://img.shields.io/badge/Android-app-ff5c00?style=flat-square&logo=android&logoColor=white)](https://github.com/Open-Papertrade/open-papertrade-lite/releases/latest)
 
 <br>
 
@@ -90,7 +90,9 @@ Every other setting is listed in `.env.example`.
 
 ## The Android app
 
-The Android app opens the live site full-screen, so every deploy reaches it with no new release. Its project lives outside this repository. `public/.well-known/assetlinks.json` lists the app's signing key, which is what lets it hide the browser bar. If the signing key changes, update the fingerprint there.
+**[Download the APK](https://github.com/Open-Papertrade/open-papertrade-lite/releases/latest/download/open-papertrade-lite.apk)** on your Android phone (7.0 or newer), open it and allow the install. The [release page](https://github.com/Open-Papertrade/open-papertrade-lite/releases/latest) has its checksum and signing fingerprint.
+
+The app opens the live site full-screen, so every deploy reaches it with no new release. Its project lives outside this repository. `public/.well-known/assetlinks.json` lists the app's signing key, which is what lets it hide the browser bar. If the signing key changes, update the fingerprint there.
 
 <details>
 <summary>How it works without a server or worker</summary>
