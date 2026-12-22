@@ -31,7 +31,7 @@ export const GET = handle(async (req: NextRequest) => {
       currency: valuation.currency,
       reserved: num(valuation.reserved), // pending BUY limit orders
       allocated: num(valuation.allocated), // copy trading: always 0 here
-      contributed: num(valuation.contributed), // the starting balance
+      contributed: num(valuation.contributed), // the starting balance, net of transfers with friends
     },
   });
 });

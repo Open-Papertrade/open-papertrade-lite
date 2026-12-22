@@ -22,7 +22,7 @@ export class Valuation {
   allocated: Decimal = ZERO; // copy trading, which the lite app doesn't have
   holdingsValue: Decimal = ZERO; // at market prices, converted to `currency`
   costBasis: Decimal = ZERO; // what the holdings cost, converted to `currency`
-  contributed: Decimal = ZERO; // the starting balance
+  contributed: Decimal = ZERO; // the starting balance, plus transfers from friends, less transfers to them
   pricesMissing: string[] = []; // valued at cost: no price available
   positions = new Map<string, Decimal>(); // symbol -> market value in `currency`
 

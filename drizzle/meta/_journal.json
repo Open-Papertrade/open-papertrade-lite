@@ -15,6 +15,13 @@
       "when": 1797927253179,
       "tag": "0001_starting_cash",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797927260368,
+      "tag": "0002_friends_and_transfers",
+      "breakpoints": true
     }
   ]
 }

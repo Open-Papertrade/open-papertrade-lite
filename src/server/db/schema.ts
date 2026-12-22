@@ -4,6 +4,7 @@
  *
  * After changing this file run `npm run db:generate` to write a migration.
  */
+import { sql } from "drizzle-orm";
 import {
   boolean,
   date,
@@ -43,7 +44,10 @@ export const users = pgTable("users", {
   passwordChangedAt: at("password_changed_at"),
   /** Cash, in the account's currency (user_settings.currency). */
   buyingPower: money("buying_power").notNull().default("20000.00"),
-  /** Money put in so far, in the account's currency. */
+  /**
+   * Money put in so far, in the account's currency: the starting cash, plus
+   * transfers received from friends, less transfers sent.
+   */
   initialBalance: money("initial_balance").notNull().default("20000.00"),
   lastResetAt: at("last_reset_at"),
   createdAt: at("created_at").notNull().defaultNow(),
@@ -219,6 +223,58 @@ export const portfolioSnapshots = pgTable(
 );
 
 /**
+ * A friend request (`pending`) or a friendship (`accepted`). A declined request
+ * is deleted. One row per pair of people, whichever of them asked.
+ */
+export const friendships = pgTable(
+  "friendships",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    fromUserId: uuid("from_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    toUserId: uuid("to_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** "pending" or "accepted". */
+    status: varchar("status", { length: 10 }).notNull().default("pending"),
+    createdAt: at("created_at").notNull().defaultNow(),
+    updatedAt: at("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("friendships_pair_uq").on(
+      sql`least(${t.fromUserId}, ${t.toUserId})`,
+      sql`greatest(${t.fromUserId}, ${t.toUserId})`,
+    ),
+    index("friendships_from_user_idx").on(t.fromUserId),
+    index("friendships_to_user_idx").on(t.toUserId),
+  ],
+);
+
+/** Cash sent to a friend. Each side's amount is in that account's currency at the time. */
+export const transfers = pgTable(
+  "transfers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    fromUserId: uuid("from_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    toUserId: uuid("to_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    amount: money("amount").notNull(),
+    currency: varchar("currency", { length: 3 }).notNull(),
+    recipientAmount: money("recipient_amount").notNull(),
+    recipientCurrency: varchar("recipient_currency", { length: 3 }).notNull(),
+    createdAt: at("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("transfers_from_user_idx").on(t.fromUserId, t.createdAt),
+    index("transfers_to_user_idx").on(t.toUserId, t.createdAt),
+  ],
+);
+
+/**
  * A shared cache. Serverless functions share no memory, so quotes, exchange
  * rates and company profiles are cached here.
  */
@@ -247,3 +303,5 @@ export type LimitOrderRow = typeof limitOrders.$inferSelect;
 export type PriceAlertRow = typeof priceAlerts.$inferSelect;
 export type WatchlistRow = typeof watchlist.$inferSelect;
 export type SnapshotRow = typeof portfolioSnapshots.$inferSelect;
+export type FriendshipRow = typeof friendships.$inferSelect;
+export type TransferRow = typeof transfers.$inferSelect;
