@@ -4,11 +4,14 @@
  */
 import { Decimal } from "decimal.js";
 import { emailConfigured } from "../email";
+import { CENT, quantize } from "../trading/decimal";
+import { CREDIT, FxUnavailable, loadFx, normalize } from "../trading/fx";
 
 /** The currencies an account can be held in (Django's UserSettings.currency choices). */
 export const ACCOUNT_CURRENCIES = ["USD", "EUR", "GBP", "INR", "JPY", "CAD", "AUD", "CHF", "CNY", "SGD"] as const;
 
-const DEFAULT_STARTING_CASH = new Decimal(100000);
+/** What every new account starts with unless STARTING_CASH says otherwise: $20,000, in the account's currency. */
+export const STARTING_CASH_USD = new Decimal(20000);
 
 /**
  * New accounts must verify their email before signing in when SMTP is set up,
@@ -31,24 +34,37 @@ function positive(value: unknown): Decimal | null {
 }
 
 /**
- * The cash a new account starts with, as a 2-place string. STARTING_CASH is
- * either one amount for every currency or JSON per currency, such as
- * {"USD": 100000, "INR": 1000000}; currencies it leaves out get 100,000.
+ * The cash a new account starts with, as a 2-place string: $20,000 in the
+ * account's currency at today's rate. STARTING_CASH overrides it with one
+ * amount for every currency, or JSON per currency such as
+ * {"USD": 20000, "INR": 1700000}; currencies it leaves out get the $20,000.
  */
-export function startingCash(currency: string): string {
-  const raw = (process.env.STARTING_CASH ?? "").trim();
-  let amount: Decimal | null = null;
-  if (raw) {
-    try {
-      const parsed: unknown = JSON.parse(raw);
-      if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        amount = positive((parsed as Record<string, unknown>)[currency]);
-      } else {
-        amount = positive(parsed);
-      }
-    } catch {
-      console.warn('[auth] STARTING_CASH is not valid JSON; use a number or {"USD": 100000, ...}.');
-    }
+export async function startingCash(currency: string): Promise<string> {
+  const configured = configuredStartingCash(currency);
+  if (configured) return configured.toFixed(2);
+  const code = normalize(currency);
+  if (code === "USD") return STARTING_CASH_USD.toFixed(2);
+  const fx = await loadFx();
+  try {
+    return quantize(fx.convert(STARTING_CASH_USD, "USD", code, CREDIT), CENT, CREDIT).toFixed(2);
+  } catch (err) {
+    if (!(err instanceof FxUnavailable)) throw err;
+    console.warn(`[auth] no exchange rate for ${code}; starting the account with 20,000 ${code}`);
+    return STARTING_CASH_USD.toFixed(2);
   }
-  return (amount ?? DEFAULT_STARTING_CASH).toFixed(2);
+}
+
+function configuredStartingCash(currency: string): Decimal | null {
+  const raw = (process.env.STARTING_CASH ?? "").trim();
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return positive((parsed as Record<string, unknown>)[normalize(currency)]);
+    }
+    return positive(parsed);
+  } catch {
+    console.warn('[auth] STARTING_CASH is not valid JSON; use a number or {"USD": 20000, ...}.');
+    return null;
+  }
 }

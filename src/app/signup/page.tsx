@@ -7,7 +7,7 @@ import { Eye, EyeOff, CircleCheck, Mail, ArrowLeft, AtSign, Check, X as XIcon } 
 import { useAuth } from "@/context/AuthContext";
 
 const features = [
-  "$100,000 virtual capital to start",
+  "$20,000 in virtual money to start",
   "Stock and crypto prices from Yahoo Finance (some exchanges are delayed)",
   "Track performance analytics",
   "No credit card required",

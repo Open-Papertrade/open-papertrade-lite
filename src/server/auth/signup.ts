@@ -52,7 +52,7 @@ export type CreateResult = { user: User } | { conflict: "email" | "username" };
  */
 export async function createAccount(account: NewAccount): Promise<CreateResult> {
   const db = await getDb();
-  const cash = startingCash(account.currency);
+  const cash = await startingCash(account.currency);
   for (let attempt = 0; attempt < 3; attempt++) {
     const username = account.username || (await generateUsername(account.name));
     const user = await db.transaction(async (tx) => {

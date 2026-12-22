@@ -68,7 +68,8 @@ describe("settings", () => {
     expect(res.status).toBe(200);
     expect((await body<{ display: unknown }>(res)).display).toEqual({ theme: "AUTO", currency: "INR", market: "US" });
     const [row] = await (await getDb()).select().from(users).where(eq(users.id, user.id));
-    expect(row.buyingPower).toBe("8000000.00");
+    // The $20,000 a new account starts with, at 80 rupees to the dollar.
+    expect(row.buyingPower).toBe("1600000.00");
 
     const bad = await patch({ display: { currency: "XXX" } });
     expect(bad.status).toBe(400);

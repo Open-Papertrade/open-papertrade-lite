@@ -6,6 +6,7 @@ import { hashToken } from "../auth/session";
 import { generateUsername } from "../auth/signup";
 import { passwordProblem } from "../auth/validation";
 import { appUrl, sendPriceAlertEmail } from "../email";
+import { cacheSet } from "../cache";
 import { makeUser, request, resetDb, signIn } from "./helpers";
 import * as signupRoute from "@/app/api/auth/signup/route";
 import * as loginRoute from "@/app/api/auth/login/route";
@@ -81,7 +82,7 @@ describe("signup", () => {
     const data = await body(res);
     expect(data.email_verification_required).toBe(false);
     const user = data.user as Record<string, unknown>;
-    expect(user).toMatchObject({ name: "Ada Lovelace", username: "ada-lovelace", email: "ada@example.com", buyingPower: 100000 });
+    expect(user).toMatchObject({ name: "Ada Lovelace", username: "ada-lovelace", email: "ada@example.com", buyingPower: 20000 });
     expect(sessionCookie(res)).toBeTruthy();
     const row = await userByEmail("ada@example.com");
     expect(row.isEmailVerified).toBe(true);
@@ -100,12 +101,22 @@ describe("signup", () => {
     expect(await generateUsername("Al")).toBe("al-user");
   });
 
+  it("starts every account with $20,000 in its currency", async () => {
+    await cacheSet("fx:rates", { rates: { USD: 1, INR: 80, EUR: 0.8 }, source: "frankfurter", asOf: null }, 3600);
+    const usd = await signup({ name: "Sam", email: "sam@example.com", password: PASSWORD });
+    expect(((await body(usd)).user as { buyingPower: number }).buyingPower).toBe(20000);
+    const inr = await signup({ name: "Ravi", email: "ravi@example.com", password: PASSWORD, currency: "inr" });
+    expect(((await body(inr)).user as { initialBalance: number }).initialBalance).toBe(1600000);
+  });
+
   it("starts each currency with its configured cash", async () => {
+    await cacheSet("fx:rates", { rates: { USD: 1, INR: 80, EUR: 0.8 }, source: "frankfurter", asOf: null }, 3600);
     vi.stubEnv("STARTING_CASH", '{"USD": 50000, "INR": 1000000}');
     const res = await signup({ name: "Ravi", email: "ravi@example.com", password: PASSWORD, currency: "inr" });
     expect(((await body(res)).user as { buyingPower: number }).buyingPower).toBe(1000000);
+    // Left out: $20,000 at today's rate.
     const eur = await signup({ name: "Eva", email: "eva@example.com", password: PASSWORD, currency: "EUR" });
-    expect(((await body(eur)).user as { initialBalance: number }).initialBalance).toBe(100000);
+    expect(((await body(eur)).user as { initialBalance: number }).initialBalance).toBe(16000);
   });
 
   it("refuses bad input with Django's messages", async () => {

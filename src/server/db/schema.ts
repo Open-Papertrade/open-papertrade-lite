@@ -42,9 +42,9 @@ export const users = pgTable("users", {
   passwordResetSentAt: at("password_reset_sent_at"),
   passwordChangedAt: at("password_changed_at"),
   /** Cash, in the account's currency (user_settings.currency). */
-  buyingPower: money("buying_power").notNull().default("100000.00"),
+  buyingPower: money("buying_power").notNull().default("20000.00"),
   /** Money put in so far, in the account's currency. */
-  initialBalance: money("initial_balance").notNull().default("100000.00"),
+  initialBalance: money("initial_balance").notNull().default("20000.00"),
   lastResetAt: at("last_reset_at"),
   createdAt: at("created_at").notNull().defaultNow(),
   updatedAt: at("updated_at").notNull().defaultNow(),
