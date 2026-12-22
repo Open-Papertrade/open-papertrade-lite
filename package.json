@@ -1,0 +1,45 @@
+{
+  "name": "open-papertrade-lite",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node scripts/migrate.mjs",
+    "vercel-build": "node scripts/migrate.mjs && next build"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "decimal.js": "^10.6.0",
+    "drizzle-orm": "^0.45.4",
+    "jspdf": "^4.1.0",
+    "lightweight-charts": "^5.1.0",
+    "lucide-react": "^0.563.0",
+    "modern-screenshot": "^4.6.8",
+    "next": "16.1.6",
+    "nodemailer": "^10.6.10",
+    "pg": "^8.23.1",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "yahoo-finance2": "^4.0.6"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^9",
+    "eslint-config-next": "16.1.6",
+    "tailwindcss": "^4",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
