@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.openpapertrade.lite",
+      "sha256_cert_fingerprints": [
+        "EC:15:9A:5D:5D:1A:7E:DD:0D:36:D1:B9:54:0D:DC:9D:1A:F9:F8:5B:EF:AF:F5:2B:28:BD:19:11:50:1E:5D:91"
+      ]
+    }
+  }
+]
